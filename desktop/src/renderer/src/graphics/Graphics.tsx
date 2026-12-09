@@ -246,6 +246,7 @@ function RadarLayout({
             {radarLayers.map((image, index) => (
               <img
                 key={index}
+                className="radar-layer"
                 src={image}
                 alt=""
                 draggable={false}

@@ -14,7 +14,7 @@ import { GraphicPreview, Panel, Segmented, Toggle } from '../components/ui'
 import { LiveGraphicContent, LivePresenterOverlay } from '../graphics/Live'
 import { ensureRadarLoopPolling, openOutputWindow } from '../store/coordination'
 import { useLoopPlayer, useOutput, usePresenterID } from '../store/live'
-import { isLoopOutdated, useRadar } from '../store/radar'
+import { radarLoopMode, useRadar } from '../store/radar'
 import { rundownTarget, takeGraphic, useLiveControl } from '../store/rundown'
 import { selectedPresenter, useSettings } from '../store/settings'
 import { useWeather } from '../store/weather'
@@ -56,8 +56,10 @@ export function LiveControlScreen(): ReactNode {
     !displays.some((display) => display.id === settings.broadcastDisplayID)
 
   let radarFrameText: string | null = null
+  const loopMode = radar.loop ? radarLoopMode(radar.loop) : null
   if (radar.loop) {
-    const frame = playableFrame(radar.loop, player.currentFrameIndex)
+    const index = loopMode === 'latestOnly' ? radar.loop.frames.length : player.currentFrameIndex
+    const frame = playableFrame(radar.loop, index)
     if (frame?.kind === 'historical') radarFrameText = formatShortTime(frame.frame.frameTime)
     if (frame?.kind === 'latestMosaic') radarFrameText = 'LATEST'
   } else if (radar.composite?.frameTime != null) {
@@ -180,7 +182,12 @@ export function LiveControlScreen(): ReactNode {
               Latest mosaic fetched: {formatShortTime(radar.loop.latestMosaic.fetchedAt)}
             </div>
           )}
-          {radar.loop && isLoopOutdated(radar.loop) && (
+          {loopMode === 'latestOnly' && (
+            <div className="caption strong warn row gap-8">
+              <TriangleAlert size={14} /> NOAA'S TIMESTAMPED RADAR IS BEHIND — SHOWING THE LATEST IMAGE ONLY, NOT THE LOOP
+            </div>
+          )}
+          {loopMode === 'outdated' && (
             <div className="caption strong warn row gap-8">
               <TriangleAlert size={14} /> RADAR DATA MAY BE OUTDATED
             </div>

@@ -366,3 +366,24 @@ export const CHROMA_KEY_COLORS: Record<ChromaKey, string | null> = {
   blue: 'rgb(0, 0, 255)',
   magenta: 'rgb(255, 0, 255)'
 }
+
+// MARK: - Live radar presentation
+
+/**
+ * How the on-air radar should be shown:
+ * - `loop`: the timestamped frames are recent, so play the animation.
+ * - `latestOnly`: the timestamped frames are stale but a recently fetched latest image exists,
+ *   so show just that image rather than animating old weather.
+ * - `outdated`: nothing recent is available; show what there is, with a warning.
+ */
+export type LiveRadarMode = 'loop' | 'latestOnly' | 'outdated'
+
+export function liveRadarMode(loop: RadarLoop, now: number, outdatedAfterMs: number): LiveRadarMode {
+  // Only a frame's own observation time says how old the weather is; when the latest image was
+  // downloaded says nothing about the frames before it.
+  const newestFrame = loop.frames[loop.frames.length - 1]?.frameTime
+  if (newestFrame != null && now - newestFrame <= outdatedAfterMs) return 'loop'
+  const mosaic = loop.latestMosaic
+  const hasFreshMosaic = !!mosaic && now - mosaic.fetchedAt <= outdatedAfterMs && !isLatestMosaicDuplicate(loop)
+  return hasFreshMosaic ? 'latestOnly' : 'outdated'
+}

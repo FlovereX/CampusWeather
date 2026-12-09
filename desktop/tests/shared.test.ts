@@ -12,7 +12,7 @@ import { celsiusToFahrenheit, compassDirection } from '../src/shared/formatting'
 import { schoolMatchFromNominatim } from '../src/shared/geocode'
 import { coalesced } from '../src/shared/serial'
 import { isNewerVersion } from '../src/shared/updates'
-import { fontStack } from '../src/shared/models'
+import { fontStack, liveRadarMode, type RadarLoop } from '../src/shared/models'
 import { ov } from '../src/shared/overridable'
 import { pixelForCoordinate, planTiles, radarExtent } from '../src/shared/projection'
 import {
@@ -108,6 +108,42 @@ describe('alert formatting', () => {
       ['elsewhere', 'nearby']
     ])
     expect(alerts[0].content.untilText.automatic).toBe('UNTIL FURTHER NOTICE')
+  })
+})
+
+describe('live radar mode', () => {
+  const MIN = 60_000
+  const now = 1_800_000_000_000
+  const loop = (newestAgeMin: number, mosaic: { ageMin: number; image?: string } | null): RadarLoop => ({
+    frames: [
+      { radarImage: 'a', frameTime: now - (newestAgeMin + 7) * MIN },
+      { radarImage: 'b', frameTime: now - newestAgeMin * MIN }
+    ],
+    latestMosaic: mosaic && { radarImage: mosaic.image ?? 'latest', fetchedAt: now - mosaic.ageMin * MIN },
+    mapImage: 'map',
+    boundingBox: { west: 0, south: 0, east: 1, north: 1 },
+    coverage: 'local',
+    pixelSize: { width: 1600, height: 900 },
+    markerPoint: null,
+    builtAt: now
+  })
+  const mode = (l: RadarLoop): string => liveRadarMode(l, now, 30 * MIN)
+
+  it('plays the loop only while its timestamped frames are recent', () => {
+    expect(mode(loop(12, { ageMin: 1 }))).toBe('loop')
+    expect(mode(loop(12, null))).toBe('loop')
+  })
+
+  it('falls back to the latest image when the timestamped frames are stale', () => {
+    // A freshly downloaded latest image must not make six-hour-old frames look current.
+    expect(mode(loop(360, { ageMin: 1 }))).toBe('latestOnly')
+  })
+
+  it('warns when nothing recent is available', () => {
+    expect(mode(loop(360, null))).toBe('outdated')
+    expect(mode(loop(360, { ageMin: 45 }))).toBe('outdated')
+    // A "latest" image identical to the stale newest frame is just as stale.
+    expect(mode(loop(360, { ageMin: 1, image: 'b' }))).toBe('outdated')
   })
 })
 

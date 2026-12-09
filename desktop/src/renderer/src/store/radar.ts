@@ -1,7 +1,9 @@
 import { create } from 'zustand'
 import {
   COVERAGE_SPAN_MILES,
+  liveRadarMode,
   RADAR_PIXEL_SIZE,
+  type LiveRadarMode,
   type LoadStatus,
   type RadarComposite,
   type RadarCoverage,
@@ -92,12 +94,9 @@ export function radarFreshness(composite: RadarComposite | null, now = Date.now(
   return 'outdated'
 }
 
-/** True when the loop's most recent data (frame or mosaic) is too old to present as current. */
-export function isLoopOutdated(loop: RadarLoop, now = Date.now()): boolean {
-  const newestFrame = loop.frames[loop.frames.length - 1]?.frameTime
-  const candidates = [newestFrame, loop.latestMosaic?.fetchedAt].filter((t): t is number => t != null)
-  if (candidates.length === 0) return true
-  return now - Math.max(...candidates) > RADAR_OUTDATED_MS
+/** How the on-air radar loop should be presented right now. */
+export function radarLoopMode(loop: RadarLoop, now = Date.now()): LiveRadarMode {
+  return liveRadarMode(loop, now, RADAR_OUTDATED_MS)
 }
 
 /**

@@ -311,6 +311,10 @@
 .g-radar-fit img.base-map {
   filter: invert(1) hue-rotate(180deg) saturate(0.55) brightness(0.8) contrast(0.92);
 }
+/* Slightly see-through, so roads and towns stay visible under widespread rain. */
+.g-radar-fit img.radar-layer {
+  opacity: 0.72;
+}
 /* Scrims keep the header and footer readable no matter what's on the map underneath. */
 .g-radar-scrim {
   position: absolute;

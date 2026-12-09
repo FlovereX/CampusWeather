@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import { CHROMA_KEY_COLORS, type LiveGraphic, type WeatherAlert } from '../../../shared/models'
 import { cur } from '../../../shared/overridable'
 import { useLoopPlayer, useOutput, usePresenterID } from '../store/live'
-import { isLoopOutdated, useRadar } from '../store/radar'
+import { radarLoopMode, useRadar } from '../store/radar'
 import { graphicSettings, selectedPresenter, useSettings } from '../store/settings'
 import { useWeather } from '../store/weather'
 import {
@@ -27,11 +27,13 @@ function LiveRadar(): ReactNode {
   const currentFrameIndex = useLoopPlayer((state) => state.currentFrameIndex)
 
   if (loop && loop.frames.length >= 2) {
+    const mode = radarLoopMode(loop)
     return (
       <AnimatedRadarGraphic
         loop={loop}
-        currentFrameIndex={currentFrameIndex}
-        isDataOutdated={isLoopOutdated(loop)}
+        // The latest image sits one past the last timestamped frame.
+        currentFrameIndex={mode === 'latestOnly' ? loop.frames.length : currentFrameIndex}
+        isDataOutdated={mode === 'outdated'}
         settings={settings}
       />
     )
