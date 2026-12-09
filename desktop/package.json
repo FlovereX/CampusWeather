@@ -1,7 +1,7 @@
 {
   "name": "campus-weather",
   "productName": "Campus Weather",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Broadcast weather graphics for college newscasts",
   "author": "Kieth Tyler Flores (FlovereX)",
   "license": "GPL-3.0-or-later",
