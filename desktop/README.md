@@ -10,7 +10,7 @@ Built with Electron, React, and TypeScript.
 
 ## Requirements
 
-- Node.js 20 or newer
+- Node.js 24 or newer (npm 11)
 
 ## Develop
 
