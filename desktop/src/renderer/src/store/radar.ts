@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import {
   COVERAGE_SPAN_MILES,
   liveRadarMode,
+  selectLoopFrameTimes,
   RADAR_PIXEL_SIZE,
   type LiveRadarMode,
   type LoadStatus,
@@ -99,17 +100,6 @@ export function radarLoopMode(loop: RadarLoop, now = Date.now()): LiveRadarMode 
   return liveRadarMode(loop, now, RADAR_OUTDATED_MS)
 }
 
-/**
- * Picks roughly the newest 12 timestamps within the last ~60 minutes; falls back to whatever's
- * available if NOAA's cadence is sparser than expected. Never invents a timestamp.
- */
-function selectFrameTimes(available: number[]): number[] {
-  if (available.length === 0) return []
-  const sorted = [...available].sort((a, b) => a - b)
-  const windowStart = sorted[sorted.length - 1] - 60 * 60 * 1000
-  const capped = sorted.filter((time) => time >= windowStart).slice(-12)
-  return capped.length >= 2 ? capped : sorted.slice(-12)
-}
 
 export const useRadar = create<RadarState>()((set, get) => {
   async function refreshRadar(force: boolean): Promise<void> {
@@ -184,7 +174,8 @@ export const useRadar = create<RadarState>()((set, get) => {
 
     const previousFrames = needsNewMap ? [] : existingLoop.frames
     const existingTimes = new Set(previousFrames.map((frame) => frame.frameTime))
-    const timesToFetch = needsNewMap ? selectFrameTimes(available) : available.filter((t) => !existingTimes.has(t))
+    const wanted = selectLoopFrameTimes(available)
+    const timesToFetch = wanted.filter((time) => !existingTimes.has(time))
     if (timesToFetch.length === 0) return // nothing new to add
 
     const fetched = await Promise.all(
@@ -195,7 +186,7 @@ export const useRadar = create<RadarState>()((set, get) => {
     )
 
     const combined = [...previousFrames, ...fetched.filter((frame): frame is RadarFrame => frame !== null)]
-    const windowedTimes = new Set(selectFrameTimes(combined.map((frame) => frame.frameTime)))
+    const windowedTimes = new Set(wanted)
     const frames = combined
       .filter((frame) => windowedTimes.has(frame.frameTime))
       .sort((a, b) => a.frameTime - b.frameTime)

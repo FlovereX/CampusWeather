@@ -12,7 +12,7 @@ import { celsiusToFahrenheit, compassDirection } from '../src/shared/formatting'
 import { schoolMatchFromNominatim } from '../src/shared/geocode'
 import { coalesced } from '../src/shared/serial'
 import { isNewerVersion } from '../src/shared/updates'
-import { fontStack, liveRadarMode, type RadarLoop } from '../src/shared/models'
+import { fontStack, liveRadarMode, selectLoopFrameTimes, type RadarLoop } from '../src/shared/models'
 import { ov } from '../src/shared/overridable'
 import { pixelForCoordinate, planTiles, radarExtent } from '../src/shared/projection'
 import {
@@ -144,6 +144,31 @@ describe('live radar mode', () => {
     expect(mode(loop(360, { ageMin: 45 }))).toBe('outdated')
     // A "latest" image identical to the stale newest frame is just as stale.
     expect(mode(loop(360, { ageMin: 1, image: 'b' }))).toBe('outdated')
+  })
+})
+
+describe('loop frame selection', () => {
+  const MIN = 60_000
+  const base = Math.floor(1_800_000_000_000 / (5 * MIN)) * 5 * MIN
+
+  it('spreads a two-minute feed across the last hour and always includes the newest frame', () => {
+    const times = Array.from({ length: 60 }, (_, i) => base + i * 2 * MIN) // two hours of frames
+    const chosen = selectLoopFrameTimes(times)
+    const newest = times[times.length - 1]
+    expect(chosen.at(-1)).toBe(newest)
+    expect(chosen.length).toBeGreaterThanOrEqual(12)
+    expect(chosen.length).toBeLessThanOrEqual(14)
+    expect(newest - chosen[0]).toBeGreaterThanOrEqual(50 * MIN)
+    expect(newest - chosen[0]).toBeLessThanOrEqual(60 * MIN)
+    // Earlier picks don't change when one more frame arrives, so they are never re-downloaded.
+    const next = selectLoopFrameTimes([...times, newest + 2 * MIN])
+    expect(chosen.slice(2, -1).every((time) => next.includes(time))).toBe(true)
+  })
+
+  it('keeps every frame of a sparse feed', () => {
+    const times = [0, 7, 14, 21].map((m) => base + m * MIN)
+    expect(selectLoopFrameTimes(times)).toEqual(times)
+    expect(selectLoopFrameTimes([])).toEqual([])
   })
 })
 

@@ -78,7 +78,8 @@ GPL-3.0-or-later; see [LICENSE](../LICENSE) in the repository root.
 Weather, alerts, and radar refresh automatically every 10 minutes while the app is open.
 
 - Forecasts, observations, alerts: National Weather Service (`api.weather.gov`)
-- Radar: NOAA MRMS base reflectivity (`mapservices.weather.noaa.gov`)
+- Radar: NOAA MRMS base reflectivity, from NOAA's GeoServer (`opengeo.ncep.noaa.gov`, continental
+  U.S.) or its ArcGIS service (`mapservices.weather.noaa.gov`), whichever has newer frames
 - School search in setup: OpenStreetMap Nominatim
 - Radar base map: OpenStreetMap tiles — the "Map © OpenStreetMap contributors" credit on the
   radar graphic is a licence requirement and must stay. The tile server is set by

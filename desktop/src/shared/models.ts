@@ -266,16 +266,28 @@ export function isLatestMosaicDuplicate(loop: RadarLoop): boolean {
   return !!loop.latestMosaic && !!last && loop.latestMosaic.radarImage === last.radarImage
 }
 
-/** Historical frames plus the mosaic frame, unless the mosaic is a detected duplicate. */
+const MOSAIC_REDUNDANT_WITHIN_MS = 10 * 60 * 1000
+
+/**
+ * The untimed "latest" image only earns a place after the timestamped frames when those lag
+ * behind. If the newest frame is nearly as recent, appending it could step backwards in time.
+ */
+export function isLatestMosaicRedundant(loop: RadarLoop): boolean {
+  const last = loop.frames[loop.frames.length - 1]
+  if (!loop.latestMosaic || !last) return false
+  return isLatestMosaicDuplicate(loop) || loop.latestMosaic.fetchedAt - last.frameTime < MOSAIC_REDUNDANT_WITHIN_MS
+}
+
+/** Historical frames plus the mosaic frame, unless the mosaic adds nothing. */
 export function playableCount(loop: RadarLoop): number {
-  return loop.frames.length + (loop.latestMosaic && !isLatestMosaicDuplicate(loop) ? 1 : 0)
+  return loop.frames.length + (loop.latestMosaic && !isLatestMosaicRedundant(loop) ? 1 : 0)
 }
 
 export function playableFrame(loop: RadarLoop, index: number): PlayableFrame | null {
   if (index >= 0 && index < loop.frames.length) {
     return { kind: 'historical', frame: loop.frames[index] }
   }
-  if (index === loop.frames.length && loop.latestMosaic && !isLatestMosaicDuplicate(loop)) {
+  if (index === loop.frames.length && loop.latestMosaic && !isLatestMosaicRedundant(loop)) {
     return { kind: 'latestMosaic', mosaic: loop.latestMosaic }
   }
   return null
@@ -384,6 +396,31 @@ export function liveRadarMode(loop: RadarLoop, now: number, outdatedAfterMs: num
   const newestFrame = loop.frames[loop.frames.length - 1]?.frameTime
   if (newestFrame != null && now - newestFrame <= outdatedAfterMs) return 'loop'
   const mosaic = loop.latestMosaic
-  const hasFreshMosaic = !!mosaic && now - mosaic.fetchedAt <= outdatedAfterMs && !isLatestMosaicDuplicate(loop)
+  const hasFreshMosaic = !!mosaic && now - mosaic.fetchedAt <= outdatedAfterMs && !isLatestMosaicRedundant(loop)
   return hasFreshMosaic ? 'latestOnly' : 'outdated'
+}
+
+const LOOP_WINDOW_MS = 60 * 60 * 1000
+const LOOP_SLOT_MS = 5 * 60 * 1000
+const LOOP_MAX_FRAMES = 14
+
+/**
+ * Picks the frames for an animated loop from the available observation times: about one per
+ * five minutes across the last hour, plus the newest. Sources that publish every couple of
+ * minutes would otherwise fill the loop with only the last few minutes of weather. Each
+ * slot keeps its earliest frame, so the choice stays stable as new frames arrive. Falls back
+ * to whatever exists if the cadence is sparse; never invents a timestamp.
+ */
+export function selectLoopFrameTimes(available: number[]): number[] {
+  const sorted = [...new Set(available)].sort((a, b) => a - b)
+  if (sorted.length === 0) return []
+  const newest = sorted[sorted.length - 1]
+  const firstInSlot = new Map<number, number>()
+  for (const time of sorted) {
+    if (time < newest - LOOP_WINDOW_MS) continue
+    const slot = Math.floor(time / LOOP_SLOT_MS)
+    if (!firstInSlot.has(slot)) firstInSlot.set(slot, time)
+  }
+  const chosen = [...new Set([...firstInSlot.values(), newest])].sort((a, b) => a - b).slice(-LOOP_MAX_FRAMES)
+  return chosen.length >= 2 ? chosen : sorted.slice(-LOOP_MAX_FRAMES)
 }

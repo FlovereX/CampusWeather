@@ -6,7 +6,7 @@ import type { Result } from '../shared/ipc'
 import type { MercatorBoundingBox, PixelSize, RadarComposite } from '../shared/models'
 import { HttpStatusError, httpGet, pngDataUrl } from './http'
 
-// Talks to NOAA's public MRMS base-reflectivity services (ArcGIS REST) and the base-map
+// Talks to NOAA's public MRMS base-reflectivity services (GeoServer WMS and ArcGIS REST) and the base-map
 // tile server. Kept separate from the forecast API: it's a different NOAA system (GIS imagery).
 
 const IMAGE_SERVER =
@@ -15,6 +15,11 @@ const IMAGE_SERVER =
 // fresher than the timestamped ImageServer, which is why both are used together.
 const CURRENT_MAP_SERVER =
   'https://mapservices.weather.noaa.gov/eventdriven/rest/services/radar/radar_base_reflectivity/MapServer'
+
+// NOAA's GeoServer, the source behind radar.weather.gov: the same MRMS reflectivity product as a
+// time-enabled WMS layer, updated about every two minutes. Continental U.S. only.
+const CONUS_WMS = 'https://opengeo.ncep.noaa.gov/geoserver/conus/conus_bref_qcd/ows'
+const CONUS_WMS_LAYER = 'conus_bref_qcd'
 
 /** NOAA's documented field for this service; used only if the live metadata lookup fails. */
 const FALLBACK_TIME_FIELD = 'idp_validtime'
@@ -67,7 +72,7 @@ async function resolveTimeField(): Promise<string> {
  * means NOAA has no radar for this area; null means discovery itself failed. Never returns an
  * invented timestamp.
  */
-export async function fetchRecentFrameTimes(bbox: MercatorBoundingBox, limit = 40): Promise<number[] | null> {
+async function fetchImageServerFrameTimes(bbox: MercatorBoundingBox, limit = 40): Promise<number[] | null> {
   const timeField = await resolveTimeField()
   try {
     const response = await httpGet(
@@ -97,6 +102,71 @@ export async function fetchRecentFrameTimes(bbox: MercatorBoundingBox, limit = 4
     debugLog('Radar frame discovery failed; falling back to static radar')
     return null
   }
+}
+
+type FrameSource = 'wms' | 'imageServer'
+
+/** Which service each discovered frame time came from, so its image is requested from the same one. */
+const frameSources = new Map<number, FrameSource>()
+
+/** Reads the frame times and coverage area that a WMS capabilities document advertises for its layer. */
+export function parseWmsCapabilities(xml: string): { times: number[]; bounds: number[] | null } {
+  const dimension = /<Dimension[^>]*name="time"[^>]*>([^<]*)</i.exec(xml)?.[1] ?? ''
+  const times = dimension
+    .split(',')
+    .map((value) => Date.parse(value.trim()))
+    .filter((time) => Number.isFinite(time))
+  const bound = (tag: string): number => Number(new RegExp(`<${tag}>([^<]+)</${tag}>`).exec(xml)?.[1])
+  const bounds = ['westBoundLongitude', 'southBoundLatitude', 'eastBoundLongitude', 'northBoundLatitude'].map(bound)
+  return {
+    times: [...new Set(times)].sort((a, b) => a - b),
+    bounds: bounds.every((value) => Number.isFinite(value)) ? bounds : null
+  }
+}
+
+const MERCATOR_RADIUS = 6378137
+
+/** Frame times from the WMS layer, or null if it is unavailable or doesn't cover the extent. */
+async function fetchWmsFrameTimes(bbox: MercatorBoundingBox): Promise<number[] | null> {
+  try {
+    const response = await httpGet(withQuery(CONUS_WMS, { service: 'WMS', version: '1.3.0', request: 'GetCapabilities' }))
+    const { times, bounds } = parseWmsCapabilities(await response.text())
+    if (bounds) {
+      const centerX = (bbox.minX + bbox.maxX) / 2
+      const centerY = (bbox.minY + bbox.maxY) / 2
+      const longitude = (centerX / MERCATOR_RADIUS) * (180 / Math.PI)
+      const latitude = (2 * Math.atan(Math.exp(centerY / MERCATOR_RADIUS)) - Math.PI / 2) * (180 / Math.PI)
+      const [west, south, east, north] = bounds
+      if (longitude < west || longitude > east || latitude < south || latitude > north) return null
+    }
+    return times.length > 0 ? times : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Real observation times of the radar frames covering `bbox`, oldest to newest. NOAA publishes
+ * the same radar through two services that can stall independently, so both are asked and
+ * whichever has the newer data is used. An empty array means NOAA has no radar for this area;
+ * null means discovery failed. Never returns an invented timestamp.
+ */
+export async function fetchRecentFrameTimes(bbox: MercatorBoundingBox): Promise<number[] | null> {
+  const [wms, imageServer] = await Promise.all([fetchWmsFrameTimes(bbox), fetchImageServerFrameTimes(bbox)])
+  const newest = (times: number[] | null): number => times?.at(-1) ?? -Infinity
+  const useWms = newest(wms) >= newest(imageServer) && wms !== null
+  const chosen = useWms ? wms : imageServer
+  debugLog(`Frame source: ${useWms ? 'WMS' : 'ImageServer'} (${chosen?.length ?? 'no'} frames)`)
+
+  if (chosen) {
+    for (const time of chosen) frameSources.set(time, useWms ? 'wms' : 'imageServer')
+    // Bounded: forget times that have aged out of anything a loop could use.
+    const cutoff = Date.now() - 6 * 60 * 60 * 1000
+    for (const time of frameSources.keys()) {
+      if (time < cutoff && !chosen.includes(time)) frameSources.delete(time)
+    }
+  }
+  return chosen
 }
 
 /**
@@ -155,9 +225,9 @@ async function toResult(work: () => Promise<Buffer>): Promise<Result<string>> {
 
 // Frames are cached per timestamp *and* extent, so changing coverage or location can never
 // replay a frame that was rendered for a different area.
-function frameCachePath(bbox: MercatorBoundingBox, size: PixelSize, time: number): string {
+function frameCachePath(bbox: MercatorBoundingBox, size: PixelSize, time: number, source: FrameSource): string {
   const extent = createHash('sha256')
-    .update(JSON.stringify([bbox.minX, bbox.minY, bbox.maxX, bbox.maxY, size.width, size.height]))
+    .update(JSON.stringify([source, bbox.minX, bbox.minY, bbox.maxX, bbox.maxY, size.width, size.height]))
     .digest('hex')
     .slice(0, 12)
   return join(cacheDir('radar-frames'), `${Math.trunc(time)}_${extent}.png`)
@@ -175,7 +245,8 @@ export function fetchReflectivityFrame(
   useCache: boolean
 ): Promise<Result<string>> {
   return toResult(async () => {
-    const cachePath = useCache && time !== null ? frameCachePath(bbox, size, time) : null
+    const source: FrameSource = (time !== null && frameSources.get(time)) || 'imageServer'
+    const cachePath = useCache && time !== null ? frameCachePath(bbox, size, time, source) : null
     if (cachePath) {
       try {
         return await readFile(cachePath)
@@ -184,10 +255,30 @@ export function fetchReflectivityFrame(
       }
     }
 
-    const params = { ...exportParams(bbox, size), interpolation: 'RSP_BilinearInterpolation' }
-    const bytes = await fetchImage(
-      withQuery(`${IMAGE_SERVER}/exportImage`, time === null ? params : { ...params, time: String(Math.trunc(time)) })
-    )
+    let bytes: Buffer
+    if (source === 'wms' && time !== null) {
+      bytes = await fetchImage(
+        withQuery(CONUS_WMS, {
+          service: 'WMS',
+          version: '1.3.0',
+          request: 'GetMap',
+          layers: CONUS_WMS_LAYER,
+          styles: '',
+          format: 'image/png',
+          transparent: 'true',
+          crs: 'EPSG:3857',
+          bbox: `${bbox.minX},${bbox.minY},${bbox.maxX},${bbox.maxY}`,
+          width: String(Math.trunc(size.width)),
+          height: String(Math.trunc(size.height)),
+          time: new Date(time).toISOString()
+        })
+      )
+    } else {
+      const params = { ...exportParams(bbox, size), interpolation: 'RSP_BilinearInterpolation' }
+      bytes = await fetchImage(
+        withQuery(`${IMAGE_SERVER}/exportImage`, time === null ? params : { ...params, time: String(Math.trunc(time)) })
+      )
+    }
 
     if (cachePath) {
       await mkdir(dirname(cachePath), { recursive: true })
