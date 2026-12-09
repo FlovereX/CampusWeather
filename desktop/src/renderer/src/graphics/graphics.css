@@ -1,0 +1,499 @@
+/* Shared visual language for every broadcast graphic template. All sizes are in pixels of the
+   fixed 1920x1080 canvas; previews and the live output scale the whole canvas uniformly. */
+
+.bg-canvas,
+.g-lower-third {
+  --accent: rgb(247, 179, 20);
+  --accent-blue: rgb(82, 163, 252);
+  --card-bg: rgba(255, 255, 255, 0.07);
+  --card-border: rgba(255, 255, 255, 0.12);
+  --safe-margin: 76px;
+}
+
+.bg-canvas {
+
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  box-sizing: border-box;
+  background: linear-gradient(to bottom, rgb(8, 23, 56), rgb(3, 8, 23));
+  color: #fff;
+  font-family: 'Nunito Variable', 'Nunito', system-ui, sans-serif;
+  font-variant-numeric: lining-nums;
+  line-height: 1.2;
+  text-align: left;
+  user-select: none;
+  cursor: inherit;
+}
+
+.bg-canvas *,
+.bg-canvas *::before,
+.bg-canvas *::after {
+  box-sizing: border-box;
+}
+
+.bg-canvas.is-black {
+  background: #000;
+}
+
+.bg-content {
+  position: absolute;
+  top: var(--safe-margin);
+  bottom: var(--safe-margin);
+  left: var(--safe-margin);
+  right: var(--safe-margin);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+/* Reserves roughly a third of the frame for a chroma-keyed presenter. */
+.bg-canvas.safe-left .bg-content {
+  left: 614.4px;
+}
+.bg-canvas.safe-right .bg-content {
+  right: 614.4px;
+}
+
+.bg-spacer {
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+}
+
+.bg-fit {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+.bg-fit.single {
+  white-space: nowrap;
+}
+.bg-fit.multi {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+}
+
+/* Type scale */
+.f-brand { font-size: 52px; font-weight: 800; }
+.f-subtitle { font-size: 30px; font-weight: 700; }
+.f-condition { font-size: 56px; font-weight: 700; }
+.f-giant { font-size: 210px; font-weight: 700; }
+.f-large { font-size: 110px; font-weight: 700; }
+.f-body { font-size: 34px; font-weight: 600; }
+.f-stat { font-size: 46px; font-weight: 700; }
+.f-label { font-size: 24px; font-weight: 600; }
+.f-caption { font-size: 22px; font-weight: 500; }
+.f-footer { font-size: 26px; font-weight: 600; }
+.f-until { font-size: 54px; font-weight: 700; }
+.f-panel { font-size: 42px; font-weight: 600; }
+.w-semibold { font-weight: 600; }
+.w-bold { font-weight: 700; }
+.w-heavy { font-weight: 800; }
+
+.c-accent { color: var(--accent); }
+.c-blue { color: var(--accent-blue); }
+.c-dim90 { color: rgba(255, 255, 255, 0.9); }
+.c-dim80 { color: rgba(255, 255, 255, 0.8); }
+.c-dim75 { color: rgba(255, 255, 255, 0.75); }
+.c-dim70 { color: rgba(255, 255, 255, 0.7); }
+.c-dim60 { color: rgba(255, 255, 255, 0.6); }
+.c-dim55 { color: rgba(255, 255, 255, 0.55); }
+.c-orange { color: rgb(255, 149, 0); }
+
+.bg-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+}
+
+/* Header */
+.bg-header {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: none;
+}
+.bg-header .subtitle {
+  letter-spacing: 2px;
+}
+
+/* Icon tile */
+.bg-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+}
+.bg-icon img,
+.bg-icon svg {
+  width: 72%;
+  height: 72%;
+  object-fit: contain;
+}
+.bg-icon svg {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* Stat card */
+.bg-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 18px 24px;
+  border-radius: 18px;
+}
+.bg-stat .label {
+  letter-spacing: 1px;
+}
+
+/* Current conditions / today */
+.g-stack {
+  gap: 40px;
+}
+.g-hero {
+  display: flex;
+  align-items: center;
+  gap: 48px;
+  flex: none;
+}
+.g-hero-text {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.g-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 22px;
+  flex: none;
+}
+.g-stat-row {
+  display: flex;
+  gap: 22px;
+  flex: none;
+}
+.g-summary {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+/* Hourly / 7-day */
+.g-strip-stack {
+  gap: 44px;
+}
+.g-strip {
+  display: flex;
+  flex: none;
+}
+.g-strip-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1 1 0;
+  min-width: 0;
+  border-radius: 20px;
+  text-align: center;
+}
+.g-strip-card > .bg-fit {
+  width: 100%;
+}
+.g-hour-card {
+  gap: 16px;
+  padding: 26px 0;
+}
+.g-day-card {
+  gap: 14px;
+  padding: 22px 8px;
+}
+
+/* Radar */
+.g-radar-map {
+  position: absolute;
+  inset: 0;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #0b1220;
+}
+.g-radar-fit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.g-radar-fit img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* Renders the light street map as a dark, muted backdrop so precipitation is always the
+   dominant layer and on-screen text stays readable. */
+.g-radar-fit img.base-map {
+  filter: invert(1) hue-rotate(180deg) saturate(0.55) brightness(0.8) contrast(0.92);
+}
+/* Scrims keep the header and footer readable no matter what's on the map underneath. */
+.g-radar-scrim {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 210px;
+  border-radius: 20px 20px 0 0;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.6), transparent);
+}
+.g-radar-scrim.bottom {
+  top: auto;
+  bottom: 0;
+  height: 190px;
+  border-radius: 0 0 20px 20px;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.65), transparent);
+}
+.g-radar-overlay {
+  position: absolute;
+  inset: 0;
+  padding: 28px 32px;
+  display: flex;
+  flex-direction: column;
+}
+.g-radar-footer {
+  display: flex;
+  align-items: flex-end;
+  gap: 24px;
+  flex: none;
+}
+.g-radar-footer .lines {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1 1 0;
+  min-width: 0;
+}
+.g-marker {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 2px solid rgba(0, 0, 0, 0.4);
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.33);
+}
+.g-marker::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff;
+}
+.g-marker-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  white-space: nowrap;
+}
+.g-legend {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex: none;
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(6, 12, 28, 0.78);
+}
+.g-legend .bar {
+  width: 170px;
+  height: 12px;
+  border-radius: 4px;
+  background: linear-gradient(
+    to right,
+    rgb(52, 199, 89),
+    rgb(255, 204, 0),
+    rgb(255, 149, 0),
+    rgb(255, 59, 48),
+    rgb(175, 82, 222)
+  );
+}
+.g-legend .ends {
+  display: flex;
+  justify-content: space-between;
+  width: 170px;
+}
+.g-radar-unavailable {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: rgba(0, 0, 0, 0.2);
+}
+.g-radar-unavailable svg {
+  width: 56px;
+  height: 56px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* Alert */
+.g-alert-stack {
+  gap: 28px;
+}
+.g-alert-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  flex: none;
+}
+.g-alert-top .title {
+  flex: 1 1 0;
+}
+.g-alert-badges {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  flex: none;
+  margin-left: 20px;
+}
+.g-badge {
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.g-severity {
+  padding: 12px 22px;
+  background: rgba(255, 255, 255, 0.3);
+  color: #fff;
+}
+.g-severity.extreme { background: rgb(255, 59, 48); }
+.g-severity.severe { background: rgb(255, 149, 0); }
+.g-severity.moderate { background: rgb(255, 204, 0); color: #000; }
+.g-severity.minor { background: var(--accent-blue); }
+.g-relevance {
+  padding: 6px 14px;
+  background: rgba(255, 255, 255, 0.15);
+  color: rgba(255, 255, 255, 0.85);
+}
+.g-relevance.affects {
+  background: rgba(247, 179, 20, 0.9);
+  color: #000;
+}
+.g-alert-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.g-alert-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 190px;
+  min-width: 0;
+  padding: 24px;
+  border-radius: 18px;
+  overflow: hidden;
+}
+.g-alert-panel .label {
+  letter-spacing: 1px;
+}
+
+/* Standby */
+.g-standby {
+  justify-content: center;
+  align-items: center;
+  gap: 24px;
+  text-align: center;
+}
+.g-standby .sub {
+  letter-spacing: 3px;
+}
+
+/* Test pattern */
+.g-test-box {
+  position: absolute;
+  border: 3px solid;
+}
+.g-test-line {
+  position: absolute;
+  background: rgba(255, 255, 255, 0.7);
+}
+.g-test-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+}
+
+/* Presenter lower third */
+.g-lower-third {
+  position: absolute;
+  inset: 0;
+  width: 1920px;
+  height: 1080px;
+  padding: 76px;
+  display: flex;
+  align-items: flex-end;
+  pointer-events: none;
+  font-family: 'Nunito Variable', 'Nunito', system-ui, sans-serif;
+  line-height: 1.2;
+  color: #fff;
+  box-sizing: border-box;
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+.g-lower-third.right {
+  justify-content: flex-end;
+}
+.g-lower-third .card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 24px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-sizing: border-box;
+}
+.g-lower-third .title {
+  letter-spacing: 2px;
+}
+
+/* Scaling containers */
+.scaled-canvas {
+  position: relative;
+  overflow: hidden;
+  background: #000;
+}
+.scaled-canvas.fit-width {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+.scaled-canvas.contain {
+  width: 100%;
+  height: 100%;
+}
+.scaled-canvas > .scaled-inner {
+  position: absolute;
+  width: 1920px;
+  height: 1080px;
+  transform-origin: 0 0;
+}

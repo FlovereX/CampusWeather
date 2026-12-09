@@ -1,0 +1,23 @@
+# Xcode
+build/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+.DS_Store
+
+# Institutional licensing — private keys and issued license files must never be committed.
+# The real production private key lives only at ~/.chattstateweather/licensing/ on the
+# signing Mac, outside this repo entirely; these patterns are defense-in-depth in case
+# that directory or any key material is ever copied in by mistake.
+*.chattlicense
+ChattStateWeather.license
+*private-key*
+*private_key*
+.chattstateweather/
+Tools/license-tool/*.key
+
+
+# The original macOS (Swift) app is kept locally only; it is not part of this repository.
+/ChattStateWeather/
+/ChattStateWeather.xcodeproj/
+/Tools/
