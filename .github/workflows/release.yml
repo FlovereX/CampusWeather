@@ -13,7 +13,17 @@ permissions:
   contents: write
 
 jobs:
+  # Created up front so the installers all attach to one release; when electron-builder
+  # creates it itself, parallel uploads can race and produce duplicate releases.
+  create-release:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" || gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   release:
+    needs: create-release
     strategy:
       # One at a time, so both platforms attach to the same release instead of racing to create it.
       max-parallel: 1
