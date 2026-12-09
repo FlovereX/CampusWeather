@@ -2,6 +2,7 @@ import { OUTPUT_WINDOW_NAME } from '../../../shared/ipc'
 import { playableCount } from '../../../shared/models'
 import { useLoopPlayer, useOutput, usePresenterID } from './live'
 import { useRadar } from './radar'
+import { attachControlInput, useLiveControl } from './rundown'
 import { useSettings } from './settings'
 import { useWeather } from './weather'
 
@@ -37,11 +38,31 @@ export function openOutputWindow(): void {
     if (!child) return
     prepareOutputDocument(child)
     setOutputWindow(child)
+    attachControlInput(child)
+    ensureRadarLoopPolling()
   }
   void placeOutputWindow()
 }
 
 const AUTO_REFRESH_MS = 10 * 60 * 1000
+const LOOP_POLL_MS = 240_000
+const MOSAIC_POLL_MS = 180_000
+
+let isPollingLoop = false
+
+/**
+ * Starts building the animated radar loop and keeps it and the newest mosaic current for the
+ * rest of the session. Begins the first time the operator opens the Live screen or the
+ * Broadcast Output, and then continues whichever screen they move to.
+ */
+export function ensureRadarLoopPolling(): void {
+  if (isPollingLoop) return
+  isPollingLoop = true
+  const { refreshRadarLoop, refreshLatestMosaic } = useRadar.getState()
+  void refreshRadarLoop().then(refreshLatestMosaic)
+  setInterval(() => void refreshRadarLoop(), LOOP_POLL_MS)
+  setInterval(() => void refreshLatestMosaic(), MOSAIC_POLL_MS)
+}
 
 let started = false
 
@@ -56,6 +77,7 @@ export function startLiveCoordination(): void {
   window.csw.output.onClosed(() => useOutput.getState().setOutputWindow(null))
   window.csw.output.onFullscreenChanged((isFullscreen) => useOutput.getState().setFullscreen(isFullscreen))
   window.addEventListener('beforeunload', () => useOutput.getState().outputWindow?.close())
+  attachControlInput(window)
 
   // Keeps weather, alerts, and radar current through a show without anyone clicking Refresh.
   // Manual overrides survive each refresh; a failed one leaves the last good data in place.
@@ -67,7 +89,20 @@ export function startLiveCoordination(): void {
   }, AUTO_REFRESH_MS)
 
   useWeather.subscribe((state, previous) => {
-    if (state.alerts !== previous.alerts) useOutput.getState().refreshOnAirAlert(state.alerts)
+    if (state.alerts === previous.alerts) return
+    useOutput.getState().refreshOnAirAlert(state.alerts)
+
+    // Flag alerts that appear after the first load for this location; the ones already active
+    // at launch are shown by the sidebar count instead.
+    const pending = useLiveControl.getState().pendingNewAlert
+    const previousIDs = new Set(previous.alerts.map((alert) => alert.id))
+    const newlyAppeared = previous.lastUpdated === null ? undefined : state.alerts.find((alert) => !previousIDs.has(alert.id))
+    if (newlyAppeared) {
+      useLiveControl.setState({ pendingNewAlert: newlyAppeared })
+    } else if (pending) {
+      // Keep the banner in step with the feed: updated wording, or gone once the alert ends.
+      useLiveControl.setState({ pendingNewAlert: state.alerts.find((alert) => alert.id === pending.id) ?? null })
+    }
   })
 
   useRadar.subscribe((state, previous) => {

@@ -5,10 +5,12 @@ import { broadcastAreas, broadcastUntilLabel, parseAlert, whatToDo, whatToExpect
 import { broadcastLabel } from './conditionNormalizer'
 import { celsiusToFahrenheit, compassDirection, hourLabel, kmhToMph, weekdayLabel } from './formatting'
 import type {
+  AlertBroadcastContent,
   AlertRelevance,
   CurrentConditionsData,
   DayForecastItem,
   HourlyForecastItem,
+  OverridableValue,
   TodayForecastData,
   WeatherAlert
 } from './models'
@@ -346,4 +348,59 @@ export function mergeAlerts(previous: WeatherAlert[], automatic: WeatherAlert[])
       }
     }
   })
+}
+
+// MARK: - Saved overrides (survive closing the app)
+
+/** The overridable display models as last shown, kept so manual edits survive a restart. */
+export interface SavedOverrides {
+  /** Which location and local day the edits were written for; they apply to nothing else. */
+  locationKey: string
+  date: string
+  current: CurrentConditionsData
+  today: TodayForecastData
+  sevenDay: DayForecastItem[]
+  alerts: WeatherAlert[]
+}
+
+function isOverridable(value: unknown): value is OverridableValue {
+  const v = value as OverridableValue | null
+  return typeof v?.automatic === 'string' && (v.manualOverride === null || typeof v.manualOverride === 'string')
+}
+
+function haveOverridables(record: unknown, keys: string[]): boolean {
+  return !!record && typeof record === 'object' && keys.every((key) => isOverridable((record as Record<string, unknown>)[key]))
+}
+
+const CURRENT_KEYS: (keyof CurrentConditionsData)[] = ['temperature', 'condition', 'feelsLike', 'wind', 'humidity', 'chanceOfRain']
+const TODAY_KEYS: (keyof TodayForecastData)[] = ['high', 'low', 'condition', 'precipChance', 'wind', 'summary']
+const DAY_KEYS: (keyof DayForecastItem)[] = ['high', 'low', 'shortDescription']
+const ALERT_KEYS: (keyof AlertBroadcastContent)[] = ['title', 'untilText', 'whatToExpect', 'whatToDo', 'affectedAreas']
+
+export function hasAnyOverride(data: Pick<SavedOverrides, 'current' | 'today' | 'sevenDay' | 'alerts'>): boolean {
+  const values: OverridableValue[] = [
+    ...CURRENT_KEYS.map((key) => data.current[key] as OverridableValue),
+    ...TODAY_KEYS.map((key) => data.today[key] as OverridableValue),
+    ...data.sevenDay.flatMap((day) => DAY_KEYS.map((key) => day[key] as OverridableValue)),
+    ...data.alerts.flatMap((alert) => ALERT_KEYS.map((key) => alert.content[key]))
+  ]
+  return values.some((value) => value.manualOverride !== null)
+}
+
+/**
+ * Saved edits are only reused for the same location on the same day, and only if every field
+ * is intact; anything else is ignored rather than risking stale or broken text on air.
+ */
+export function usableSavedOverrides(raw: unknown, locationKey: string, date: string): SavedOverrides | null {
+  const saved = raw as SavedOverrides | null
+  if (!saved || saved.locationKey !== locationKey || saved.date !== date) return null
+  const isIntact =
+    haveOverridables(saved.current, CURRENT_KEYS) &&
+    haveOverridables(saved.today, TODAY_KEYS) &&
+    typeof saved.today.isNight === 'boolean' &&
+    Array.isArray(saved.sevenDay) &&
+    saved.sevenDay.every((day) => typeof day?.id === 'number' && typeof day.dayName === 'string' && haveOverridables(day, DAY_KEYS)) &&
+    Array.isArray(saved.alerts) &&
+    saved.alerts.every((alert) => typeof alert?.id === 'string' && haveOverridables(alert.content, ALERT_KEYS))
+  return isIntact ? saved : null
 }

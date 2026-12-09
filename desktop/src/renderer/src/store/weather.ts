@@ -1,4 +1,5 @@
 import { create } from 'zustand'
+import { localDateStamp } from '../../../shared/formatting'
 import { coalesced } from '../../../shared/serial'
 import type { Result } from '../../../shared/ipc'
 import type {
@@ -15,12 +16,15 @@ import {
   buildHourly,
   buildSevenDay,
   buildTodayForecast,
+  hasAnyOverride,
   mergeAlerts,
   mergeCurrentConditions,
   mergeSevenDay,
   mergeTodayForecast,
   PLACEHOLDER_CURRENT,
-  PLACEHOLDER_TODAY
+  PLACEHOLDER_TODAY,
+  usableSavedOverrides,
+  type SavedOverrides
 } from '../../../shared/weather'
 import { useSettings } from './settings'
 
@@ -52,6 +56,17 @@ function unwrap<T>(result: Result<T>): T {
 }
 
 let lastLocationKey: string | null = null
+
+const OVERRIDES_KEY = 'csw.overrides'
+
+function loadSavedOverrides(locationKey: string): SavedOverrides | null {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(OVERRIDES_KEY) ?? 'null')
+    return usableSavedOverrides(raw, locationKey, localDateStamp(new Date()))
+  } catch {
+    return null
+  }
+}
 
 export const useWeather = create<WeatherState>()((set, get) => {
   async function prefetchIcons(): Promise<void> {
@@ -96,13 +111,18 @@ export const useWeather = create<WeatherState>()((set, get) => {
       ])
 
       const periods = forecast.properties.periods
-      const previous = get()
+      // On the first load for this location, pick up manual edits saved before the app was closed.
+      const live = get()
+      const previous = (live.lastUpdated === null ? loadSavedOverrides(locationKey) : null) ?? live
       set({
         current: mergeCurrentConditions(previous.current, buildCurrentConditions(observation, periods)),
         today: mergeTodayForecast(previous.today, buildTodayForecast(periods)),
         sevenDay: mergeSevenDay(previous.sevenDay, buildSevenDay(periods)),
         hourly: buildHourly(hourlyForecast.properties.periods),
-        alerts: mergeAlerts(previous.alerts, buildAlerts(alertsResponse, latitude, longitude))
+        // If only the alerts request failed, keep the alerts already shown rather than clearing them.
+        alerts: alertsResponse
+          ? mergeAlerts(previous.alerts, buildAlerts(alertsResponse, latitude, longitude))
+          : live.alerts
       })
 
       await prefetchIcons()
@@ -130,5 +150,29 @@ export const useWeather = create<WeatherState>()((set, get) => {
       set((state) => ({ sevenDay: state.sevenDay.map((day) => (day.id === id ? update(day) : day)) })),
     setAlert: (id, update) =>
       set((state) => ({ alerts: state.alerts.map((alert) => (alert.id === id ? update(alert) : alert)) }))
+  }
+})
+
+// Manual edits are saved as they're made, so closing the app before air doesn't lose them.
+useWeather.subscribe((state) => {
+  // Before the first successful load there is nothing real to save, and whatever was saved
+  // earlier is still waiting to be picked up.
+  if (state.lastUpdated === null || lastLocationKey === null) return
+  try {
+    if (hasAnyOverride(state)) {
+      const saved: SavedOverrides = {
+        locationKey: lastLocationKey,
+        date: localDateStamp(new Date()),
+        current: state.current,
+        today: state.today,
+        sevenDay: state.sevenDay,
+        alerts: state.alerts
+      }
+      localStorage.setItem(OVERRIDES_KEY, JSON.stringify(saved))
+    } else {
+      localStorage.removeItem(OVERRIDES_KEY)
+    }
+  } catch {
+    // Edits still apply for this session even if they can't be saved.
   }
 })

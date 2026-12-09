@@ -3,7 +3,8 @@
 Broadcast weather graphics for college newscasts, for macOS and Windows.
 
 Campus Weather turns live National Weather Service data into clean 1920×1080 graphics that a
-student newscast can take straight to air or export as PNGs. It is free for any U.S. school.
+student newscast can take straight to air or export as PNGs. It is free, open-source software
+for any U.S. school.
 
 Originally built for Chattanooga State Community College. Developed by FlovereX.
 
@@ -58,6 +59,19 @@ Everything can be changed later in Settings.
 - Forecasts, observations, and alerts: [National Weather Service](https://www.weather.gov/documentation/services-web-api)
 - Radar: NOAA MRMS base reflectivity
 - Base map and school search: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors
+
+## License
+
+Copyright © 2026 Kieth Tyler Flores (FlovereX)
+
+Campus Weather is free software: you can redistribute it and/or modify it under the terms of
+the GNU General Public License as published by the Free Software Foundation, either version 3
+of the License, or (at your option) any later version. It is distributed in the hope that it
+will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY
+or FITNESS FOR A PARTICULAR PURPOSE. See [LICENSE](LICENSE) for the full text.
+
+In short: any school may use, change, and share it for free. If you distribute a modified
+version, you must make its source available under the same license.
 
 ## Development
 

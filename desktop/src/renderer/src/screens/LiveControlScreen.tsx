@@ -1,5 +1,5 @@
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Keyboard, TriangleAlert, X } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Keyboard, TriangleAlert } from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { formatShortTime } from '../../../shared/formatting'
 import type { DisplayInfo } from '../../../shared/ipc'
 import {
@@ -8,46 +8,18 @@ import {
   PLAYBACK_SPEEDS,
   playableFrame,
   RUNDOWN_PRESETS,
-  type LiveGraphic,
-  type WeatherAlert
+  type LiveGraphic
 } from '../../../shared/models'
-import { GraphicPreview, Modal, Panel, Segmented, Toggle } from '../components/ui'
-import { AlertGraphic } from '../graphics/Graphics'
+import { GraphicPreview, Panel, Segmented, Toggle } from '../components/ui'
 import { LiveGraphicContent, LivePresenterOverlay } from '../graphics/Live'
-import { openOutputWindow } from '../store/coordination'
+import { ensureRadarLoopPolling, openOutputWindow } from '../store/coordination'
 import { useLoopPlayer, useOutput, usePresenterID } from '../store/live'
 import { isLoopOutdated, useRadar } from '../store/radar'
-import { graphicSettings, selectedPresenter, useSettings } from '../store/settings'
+import { rundownTarget, takeGraphic, useLiveControl } from '../store/rundown'
+import { selectedPresenter, useSettings } from '../store/settings'
 import { useWeather } from '../store/weather'
 
-const LOOP_POLL_MS = 240_000
-const MOSAIC_POLL_MS = 180_000
-
 const GRAPHIC_BUTTONS: LiveGraphic[] = ['standby', 'current', 'today', 'hourly', 'radar', 'sevenDay', 'alert']
-
-const NEXT_KEYS: Record<string, string> = {
-  ' ': 'Space',
-  Enter: 'Enter',
-  ArrowRight: 'Right Arrow',
-  PageDown: 'Page Down'
-}
-const BACK_KEYS: Record<string, string> = { ArrowLeft: 'Left Arrow', PageUp: 'Page Up' }
-const DIRECT_KEYS: Record<string, LiveGraphic> = {
-  '1': 'current',
-  '2': 'today',
-  '3': 'hourly',
-  '4': 'radar',
-  '5': 'sevenDay',
-  '6': 'alert',
-  '0': 'standby'
-}
-
-/** True while a text-entry control has keyboard focus, so rundown shortcuts never hijack typing. */
-function isEditingText(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return false
-  if (target instanceof HTMLInputElement) return !['checkbox', 'radio', 'button'].includes(target.type)
-  return target.isContentEditable || ['TEXTAREA', 'SELECT'].includes(target.tagName)
-}
 
 export function useDisplays(): DisplayInfo[] {
   const [displays, setDisplays] = useState<DisplayInfo[]>([])
@@ -68,108 +40,12 @@ export function LiveControlScreen(): ReactNode {
   const presenterID = usePresenterID()
   const displays = useDisplays()
 
-  const [pendingNewAlert, setPendingNewAlert] = useState<WeatherAlert | null>(null)
-  const [showAlertPreview, setShowAlertPreview] = useState(false)
-  const [lastControlKey, setLastControlKey] = useState<string | null>(null)
-  const [isAppActive, setAppActive] = useState(document.hasFocus())
-  const knownAlertIDs = useRef(new Set(alerts.map((alert) => alert.id)))
+  const isInputActive = useLiveControl((state) => state.isInputActive)
+  const lastControlKey = useLiveControl((state) => state.lastControlKey)
+  const take = takeGraphic
 
-  // Surface alerts that appear while the operator is on this screen.
-  useEffect(() => {
-    const newlyAppeared = alerts.find((alert) => !knownAlertIDs.current.has(alert.id))
-    if (newlyAppeared) setPendingNewAlert(newlyAppeared)
-    knownAlertIDs.current = new Set(alerts.map((alert) => alert.id))
-  }, [alerts])
-
-  // Keep the radar loop and newest mosaic current while the operator is running the show.
-  useEffect(() => {
-    const { refreshRadarLoop, refreshLatestMosaic } = useRadar.getState()
-    void refreshRadarLoop().then(refreshLatestMosaic)
-    const loopTimer = setInterval(() => void refreshRadarLoop(), LOOP_POLL_MS)
-    const mosaicTimer = setInterval(() => void refreshLatestMosaic(), MOSAIC_POLL_MS)
-    return () => {
-      clearInterval(loopTimer)
-      clearInterval(mosaicTimer)
-    }
-  }, [])
-
-  const take = useCallback((graphic: LiveGraphic, specificAlert?: WeatherAlert) => {
-    if (graphic === 'alert') {
-      const alert = specificAlert ?? useWeather.getState().alerts[0]
-      if (alert) useOutput.getState().take('alert', alert)
-    } else {
-      useOutput.getState().take(graphic)
-    }
-  }, [])
-
-  /**
-   * The single canonical rundown used by NEXT/BACK, keyboard shortcuts, and clicker input.
-   * Built from the operator's saved order + enable toggles, filtered by real data availability
-   * (Alert only when an active alert exists). The on-air item is always kept in even if it was
-   * just disabled, so disabling it never cuts away — it drops out once the operator moves on.
-   */
-  const effectiveRundown = useCallback((): LiveGraphic[] => {
-    const { rundownOrder, rundownEnabled } = useSettings.getState()
-    const current = useOutput.getState().currentGraphic
-    const hasActiveAlert = useWeather.getState().alerts.length > 0
-    return rundownOrder.filter((graphic) => {
-      if (graphic === current) return true
-      if (!rundownEnabled.includes(graphic)) return false
-      return graphic === 'alert' ? hasActiveAlert : true
-    })
-  }, [])
-
-  const rundownTarget = useCallback(
-    (step: 1 | -1): LiveGraphic => {
-      const rundown = effectiveRundown()
-      const index = rundown.indexOf(useOutput.getState().currentGraphic)
-      if (index === -1) return rundown[0] ?? 'current'
-      return rundown[(index + step + rundown.length) % rundown.length]
-    },
-    [effectiveRundown]
-  )
-
-  const outputWindow = output.outputWindow
-
-  // Clicker / keyboard control. Presentation clickers send Page Up/Down or arrow keys.
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent): void => {
-      if (event.repeat || event.metaKey || event.ctrlKey || event.altKey || isEditingText(event.target)) return
-      if (document.querySelector('.modal-backdrop, .setup-overlay')) return
-      const direct = DIRECT_KEYS[event.key]
-      const label = NEXT_KEYS[event.key] ?? BACK_KEYS[event.key]
-      if (!direct && !label) return
-
-      event.preventDefault()
-      // A focused button or switch would otherwise also activate on Space/Enter and act twice.
-      if (event.target instanceof HTMLElement && event.target !== document.body) event.target.blur()
-
-      if (direct) {
-        take(direct)
-      } else {
-        setLastControlKey(label)
-        take(rundownTarget(event.key in NEXT_KEYS ? 1 : -1))
-      }
-    }
-    // The clicker must keep working if the operator clicks on the output window, so both
-    // windows are listened to and either one having focus counts as active.
-    const windows = outputWindow && !outputWindow.closed ? [window, outputWindow] : [window]
-    const updateActive = (): void => setAppActive(windows.some((w) => !w.closed && w.document.hasFocus()))
-    const onBlur = (): void => void setTimeout(updateActive, 50)
-    updateActive()
-    for (const w of windows) {
-      w.addEventListener('keydown', onKeyDown)
-      w.addEventListener('focus', updateActive)
-      w.addEventListener('blur', onBlur)
-    }
-    return () => {
-      for (const w of windows) {
-        w.removeEventListener('keydown', onKeyDown)
-        w.removeEventListener('focus', updateActive)
-        w.removeEventListener('blur', onBlur)
-      }
-    }
-  }, [take, rundownTarget, outputWindow])
+  // Going to the Live screen means a show is being set up: start keeping the radar loop current.
+  useEffect(ensureRadarLoopPolling, [])
 
   const presenter = selectedPresenter(settings)
   const nextName = LIVE_GRAPHIC_NAMES[rundownTarget(1)]
@@ -189,40 +65,13 @@ export function LiveControlScreen(): ReactNode {
   }
 
   const newestFrame = radar.loop?.frames[radar.loop.frames.length - 1]?.frameTime
-  const previewAlert = pendingNewAlert ?? alerts[0]
 
   return (
-    <div className="stack-24">
+    <div className="stack-24" data-live-screen>
       <header>
         <h1>{settings.schoolDisplayName}</h1>
         <p className="eyebrow">LIVE WEATHER CONTROL</p>
       </header>
-
-      {pendingNewAlert && (
-        <div className="alert-banner row gap-16">
-          <div>
-            <h3 className="bad">NEW WEATHER ALERT</h3>
-            <div className="strong">{pendingNewAlert.event}</div>
-          </div>
-          <span className="grow" />
-          <button type="button" className="btn" onClick={() => setShowAlertPreview(true)}>
-            PREVIEW ALERT
-          </button>
-          <button
-            type="button"
-            className="btn primary"
-            onClick={() => {
-              take('alert', pendingNewAlert)
-              setPendingNewAlert(null)
-            }}
-          >
-            TAKE ALERT
-          </button>
-          <button type="button" className="btn icon" aria-label="Dismiss" onClick={() => setPendingNewAlert(null)}>
-            <X size={16} />
-          </button>
-        </div>
-      )}
 
       <div className="row top gap-32">
         <div className="stack-8 on-air">
@@ -350,7 +199,7 @@ export function LiveControlScreen(): ReactNode {
 
       {/* Operator-only diagnostics for the clicker/keyboard input path; never shown on Broadcast Output. */}
       <div className="row wrap gap-16 caption">
-        {isAppActive ? (
+        {isInputActive ? (
           <span className="strong ok row gap-8">
             <Keyboard size={14} /> CLICKER / KEYBOARD CONTROL ACTIVE
           </span>
@@ -437,20 +286,6 @@ export function LiveControlScreen(): ReactNode {
         </button>
       </div>
 
-      {showAlertPreview && previewAlert && (
-        <Modal onClose={() => setShowAlertPreview(false)}>
-          <div className="stack-16" style={{ width: 640 }}>
-            <GraphicPreview>
-              <AlertGraphic alert={previewAlert} settings={graphicSettings(settings)} />
-            </GraphicPreview>
-            <div className="row center">
-              <button type="button" className="btn" onClick={() => setShowAlertPreview(false)}>
-                Close
-              </button>
-            </div>
-          </div>
-        </Modal>
-      )}
     </div>
   )
 }

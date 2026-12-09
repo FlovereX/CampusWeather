@@ -309,7 +309,7 @@ input[type='text'] { user-select: text; cursor: text; }
 /* Live */
 .on-air { flex: 1 1 0; min-width: 0; max-width: 640px; }
 .next-name { font-size: 40px; font-weight: 700; }
-.alert-banner { padding: 16px; border-radius: 10px; background: color-mix(in srgb, var(--bad) 15%, transparent); }
+.alert-banner { flex: none; margin: 16px 24px 0; padding: 16px; border-radius: 10px; background: color-mix(in srgb, var(--bad) 15%, transparent); }
 .rundown-list { display: flex; flex-direction: column; }
 .rundown-row { display: flex; align-items: center; gap: 4px; padding: 6px 0; }
 .rundown-row + .rundown-row { border-top: 1px solid var(--border); }

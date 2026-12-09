@@ -1,6 +1,6 @@
 appId: dev.floverex.CampusWeather
 productName: Campus Weather
-copyright: Developed by FlovereX. Originally built for Chattanooga State Community College.
+copyright: Copyright © 2026 Kieth Tyler Flores (FlovereX). Licensed under the GNU GPL v3 or later.
 directories:
   buildResources: build
   output: dist

@@ -15,6 +15,7 @@ import {
   TodayForecastScreen
 } from './screens/GraphicScreens'
 import { LiveControlScreen } from './screens/LiveControlScreen'
+import { NewAlertBanner } from './screens/NewAlertBanner'
 import { NewscastPrepScreen } from './screens/NewscastPrepScreen'
 import { SECTIONS, sectionLabel, type Section } from './screens/sections'
 import { SettingsScreen } from './screens/SettingsScreen'
@@ -151,6 +152,7 @@ function MainApp(): ReactNode {
 
       <main className="detail">
         {showsHeader && <HeaderBar section={section} />}
+        <NewAlertBanner />
         <div className="detail-scroll">
           <div className="detail-content">
             {section === 'newscastPrep' && <NewscastPrepScreen onNavigate={setSection} />}

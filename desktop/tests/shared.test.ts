@@ -18,8 +18,13 @@ import {
   buildAlerts,
   buildSevenDay,
   buildTodayForecast,
+  hasAnyOverride,
   mergeSevenDay,
   mergeTodayForecast,
+  PLACEHOLDER_CURRENT,
+  PLACEHOLDER_TODAY,
+  usableSavedOverrides,
+  type SavedOverrides,
   type NWSAlertsResponse,
   type NWSForecastPeriod
 } from '../src/shared/weather'
@@ -234,6 +239,25 @@ describe('seven-day forecast', () => {
     expect(day).toMatchObject({ isNight: false, high: { automatic: '85°' }, low: { automatic: '62°' } })
     // A daytime override is not carried into the tonight forecast.
     expect(mergeTodayForecast({ ...day, high: ov('85°', '99°') }, evening).high.manualOverride).toBeNull()
+  })
+
+  it('only reuses saved edits for the same location and day, and only if intact', () => {
+    const saved: SavedOverrides = {
+      locationKey: '35,-85',
+      date: '2026-09-02',
+      current: { ...PLACEHOLDER_CURRENT, temperature: ov('70°', '72°') },
+      today: PLACEHOLDER_TODAY,
+      sevenDay: buildSevenDay([period(1, true, 85, '2026-09-02T06:00:00')]),
+      alerts: []
+    }
+    const stored: unknown = JSON.parse(JSON.stringify(saved))
+    expect(hasAnyOverride(saved)).toBe(true)
+    expect(hasAnyOverride({ ...saved, current: PLACEHOLDER_CURRENT })).toBe(false)
+    expect(usableSavedOverrides(stored, '35,-85', '2026-09-02')?.current.temperature.manualOverride).toBe('72°')
+    expect(usableSavedOverrides(stored, '36,-85', '2026-09-02')).toBeNull()
+    expect(usableSavedOverrides(stored, '35,-85', '2026-09-03')).toBeNull()
+    expect(usableSavedOverrides({ ...saved, today: { high: 5 } }, '35,-85', '2026-09-02')).toBeNull()
+    expect(usableSavedOverrides(null, '35,-85', '2026-09-02')).toBeNull()
   })
 
   it('keeps a manual override when fresh data arrives', () => {

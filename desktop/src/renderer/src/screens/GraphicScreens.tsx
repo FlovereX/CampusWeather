@@ -302,6 +302,7 @@ export function AboutScreen({ version }: { version: string }): ReactNode {
         <p>Broadcast weather graphics for college newscasts</p>
         <p>Originally built for Chattanooga State Community College</p>
         <p>Developed by FlovereX</p>
+        <p>Free software, licensed under the GNU General Public License v3 or later</p>
       </div>
     </div>
   )

@@ -21,6 +21,18 @@ npm test           # unit tests
 npm run typecheck
 ```
 
+### Changing dependencies
+
+`package-lock.json` must list the optional packages for every platform, or `npm ci` fails in
+the Release workflow. Running `npm install <package>` on one machine can drop the other
+platforms' entries. After adding or updating a dependency, regenerate the lockfile from
+scratch and commit it:
+
+```sh
+rm -rf node_modules package-lock.json
+npm install
+```
+
 ## Build installers
 
 ```sh
@@ -46,6 +58,10 @@ be public for installed apps to see it.
 - **Windows:** the update downloads in the background and installs when the app is closed.
 - **macOS:** the app shows that a new version is available with a download link. Silent
   installs need an Apple Developer ID-signed build.
+
+## License
+
+GPL-3.0-or-later; see [LICENSE](../LICENSE) in the repository root.
 
 ## Layout
 
