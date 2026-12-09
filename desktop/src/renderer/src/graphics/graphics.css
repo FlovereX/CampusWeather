@@ -109,6 +109,26 @@
   border: 1px solid var(--card-border);
 }
 
+/* Developer credit: 18px tall, between the content area (ends 76px from the bottom) and the
+   title-safe edge (5% = 54px from the bottom, 96px from the side). */
+.bg-attribution {
+  position: absolute;
+  right: 96px;
+  bottom: 55px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+  color: rgba(255, 255, 255, 0.5);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+/* With the presenter keyed over the right side, stay with the content instead. */
+.bg-canvas.safe-right .bg-attribution {
+  right: 614.4px;
+}
+
 /* Header */
 .bg-header {
   display: flex;

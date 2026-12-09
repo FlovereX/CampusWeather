@@ -211,7 +211,7 @@ export function SetupScreen({ onFinished, onCancel }: { onFinished?: () => void;
             <GraphicPreview maxWidth={480}>
               <StandbyGraphic
                 settings={{
-                  ...graphicSettings(settings),
+                  ...graphicSettings(settings, 'live'),
                   schoolDisplayName: draft.schoolDisplayName,
                   standbyOutputStyle: 'branded'
                 }}

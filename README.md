@@ -21,6 +21,8 @@ Originally built for Chattanooga State Community College. Developed by FlovereX.
 - **Export:** single graphics or a dated newscast package of PNGs at exactly 1920×1080.
 - **Presenter ID:** an optional name lower third, and a safe area for a chroma-keyed presenter.
 - **Automatic refresh:** weather, alerts, and radar update every 10 minutes.
+- **Credit line:** graphics carry a small “Campus Weather by FlovereX” credit, which can be
+  turned off separately for live output and for exports in Settings.
 
 ## Install
 

@@ -103,6 +103,23 @@ export function SettingsScreen(): ReactNode {
         </Row>
       </Group>
 
+      <Group title="Developer Attribution">
+        <div className="form-row">
+          <Toggle
+            label="Show “Campus Weather by FlovereX” on live broadcast output"
+            checked={settings.showAttributionOnLive}
+            onChange={(showAttributionOnLive) => settings.update({ showAttributionOnLive })}
+          />
+        </div>
+        <div className="form-row">
+          <Toggle
+            label="Show “Campus Weather by FlovereX” on exported graphics"
+            checked={settings.showAttributionOnExports}
+            onChange={(showAttributionOnExports) => settings.update({ showAttributionOnExports })}
+          />
+        </div>
+      </Group>
+
       <Group title="Presenter Safe Area">
         <div className="form-row">
           <span>Chroma-Key Safe Side</span>

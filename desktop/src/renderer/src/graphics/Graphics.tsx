@@ -20,7 +20,7 @@ import {
 } from '../../../shared/models'
 import { cur } from '../../../shared/overridable'
 import { MAP_ATTRIBUTION } from '../store/mapSnapshot'
-import { BroadcastCanvas, contentSize, FitText, GraphicHeader, IconTile, StatCard } from './primitives'
+import { BroadcastCanvas, contentSize, FitText, GraphicHeader, IconTile, StatCard, WeatherCanvas } from './primitives'
 
 type Icons = Record<string, string>
 
@@ -42,7 +42,7 @@ export function CurrentConditionsGraphic({
   icons: Icons
 }): ReactNode {
   return (
-    <BroadcastCanvas safeArea={settings.safeArea} className="g-stack">
+    <WeatherCanvas settings={settings} className="g-stack">
       <GraphicHeader brand={settings.schoolDisplayName} subtitle="CURRENT CONDITIONS" />
 
       <div className="g-hero">
@@ -66,7 +66,7 @@ export function CurrentConditionsGraphic({
 
       <div className="bg-spacer" />
       <FitText text={settings.locationName.toUpperCase()} className="f-footer c-dim55" />
-    </BroadcastCanvas>
+    </WeatherCanvas>
   )
 }
 
@@ -83,7 +83,7 @@ export function TodayForecastGraphic({
 }): ReactNode {
   const summary = cur(data.summary)
   return (
-    <BroadcastCanvas safeArea={settings.safeArea} className="g-stack">
+    <WeatherCanvas settings={settings} className="g-stack">
       <GraphicHeader brand={settings.schoolDisplayName} subtitle={data.isNight ? "TONIGHT'S FORECAST" : "TODAY'S FORECAST"} />
 
       <div className="g-hero">
@@ -105,7 +105,7 @@ export function TodayForecastGraphic({
 
       <div className="bg-spacer" />
       <FitText text={settings.locationName.toUpperCase()} className="f-footer c-dim55" />
-    </BroadcastCanvas>
+    </WeatherCanvas>
   )
 }
 
@@ -121,7 +121,7 @@ export function HourlyForecastGraphic({
   icons: Icons
 }): ReactNode {
   return (
-    <BroadcastCanvas safeArea={settings.safeArea} className="g-strip-stack">
+    <WeatherCanvas settings={settings} className="g-strip-stack">
       <GraphicHeader brand={settings.schoolDisplayName} subtitle="HOURLY FORECAST" />
       <div className="bg-spacer" />
       <div className="g-strip" style={{ gap: 20 }}>
@@ -135,7 +135,7 @@ export function HourlyForecastGraphic({
         ))}
       </div>
       <div className="bg-spacer" />
-    </BroadcastCanvas>
+    </WeatherCanvas>
   )
 }
 
@@ -151,7 +151,7 @@ export function SevenDayForecastGraphic({
   icons: Icons
 }): ReactNode {
   return (
-    <BroadcastCanvas safeArea={settings.safeArea} className="g-strip-stack">
+    <WeatherCanvas settings={settings} className="g-strip-stack">
       <GraphicHeader brand={settings.schoolDisplayName} subtitle="7-DAY FORECAST" />
       <div className="bg-spacer" />
       <div className="g-strip" style={{ gap: 18 }}>
@@ -166,7 +166,7 @@ export function SevenDayForecastGraphic({
         ))}
       </div>
       <div className="bg-spacer" />
-    </BroadcastCanvas>
+    </WeatherCanvas>
   )
 }
 
@@ -228,7 +228,7 @@ function RadarLayout({
       : null
 
   return (
-    <BroadcastCanvas safeArea={settings.safeArea}>
+    <WeatherCanvas settings={settings}>
       <div className="g-radar-map">
         {mapImage ? (
           <div className="g-radar-fit" style={fit}>
@@ -273,7 +273,7 @@ function RadarLayout({
           <ReflectivityLegend />
         </div>
       </div>
-    </BroadcastCanvas>
+    </WeatherCanvas>
   )
 }
 
@@ -357,7 +357,7 @@ export function AlertGraphic({ alert, settings }: { alert: WeatherAlert; setting
   // NWS's official severity values are preserved as-is; only the color mapping is our own.
   const severityClass = ['extreme', 'severe', 'moderate', 'minor'].find((s) => s === alert.severity.toLowerCase()) ?? ''
   return (
-    <BroadcastCanvas safeArea={settings.safeArea} className="g-alert-stack">
+    <WeatherCanvas settings={settings} className="g-alert-stack">
       <GraphicHeader brand={settings.schoolDisplayName} subtitle="WEATHER ALERT" />
 
       <div className="g-alert-top">
@@ -381,7 +381,7 @@ export function AlertGraphic({ alert, settings }: { alert: WeatherAlert; setting
 
       <div className="bg-spacer" />
       <div className="f-footer c-dim60">Source: National Weather Service</div>
-    </BroadcastCanvas>
+    </WeatherCanvas>
   )
 }
 

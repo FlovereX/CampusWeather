@@ -46,6 +46,10 @@ export interface Settings {
   presenterPosition: PresenterPosition
   autoPresenterID: boolean
   includePresenterIDInExports: boolean
+  /** Show the developer credit on the live Broadcast Output. */
+  showAttributionOnLive: boolean
+  /** Show the developer credit on exported PNG graphics. */
+  showAttributionOnExports: boolean
   /** Order of the configurable Live Rundown items. */
   rundownOrder: LiveGraphic[]
   /** Which Live Rundown items participate in NEXT/BACK navigation. */
@@ -88,6 +92,8 @@ function defaultSettings(): Settings {
     presenterPosition: 'left',
     autoPresenterID: false,
     includePresenterIDInExports: false,
+    showAttributionOnLive: true,
+    showAttributionOnExports: true,
     rundownOrder: [...DEFAULT_RUNDOWN_ORDER],
     rundownEnabled: [...DEFAULT_RUNDOWN_ORDER]
   }
@@ -152,6 +158,8 @@ function loadSettings(): Settings {
     presenterPosition: oneOf(saved.presenterPosition, PRESENTER_POSITIONS, defaults.presenterPosition),
     autoPresenterID: flag('autoPresenterID'),
     includePresenterIDInExports: flag('includePresenterIDInExports'),
+    showAttributionOnLive: flag('showAttributionOnLive'),
+    showAttributionOnExports: flag('showAttributionOnExports'),
     rundownOrder,
     rundownEnabled: Array.isArray(saved.rundownEnabled)
       ? saved.rundownEnabled.filter(isLiveGraphic)
@@ -223,14 +231,19 @@ export function selectedPresenter(settings: Pick<Settings, 'presenters' | 'selec
   return settings.presenters.find((p) => p.id === settings.selectedPresenterID) ?? settings.presenters[0] ?? null
 }
 
-export function graphicSettings(settings: Settings): GraphicSettings {
+/**
+ * What a graphic needs to draw itself, for the live Broadcast Output or for an exported PNG.
+ * The two differ only in whether the developer credit is shown.
+ */
+export function graphicSettings(settings: Settings, target: 'live' | 'export'): GraphicSettings {
   return {
     schoolDisplayName: settings.schoolDisplayName,
     locationName: settings.locationName,
     mapLabel: settings.mapLabel,
     safeArea: settings.safeArea,
     standbyOutputStyle: settings.standbyOutputStyle,
-    radarShowLocationMarker: settings.radarShowLocationMarker
+    radarShowLocationMarker: settings.radarShowLocationMarker,
+    showAttribution: target === 'live' ? settings.showAttributionOnLive : settings.showAttributionOnExports
   }
 }
 

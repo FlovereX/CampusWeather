@@ -28,7 +28,7 @@ function makeScene(content: SceneContent): GraphicScene {
   const presenter = selectedPresenter(settings)
   return {
     content,
-    settings: graphicSettings(settings),
+    settings: graphicSettings(settings, 'export'),
     icons: useWeather.getState().icons,
     // Off by default so PNGs never silently carry a presenter's name.
     presenterOverlay:

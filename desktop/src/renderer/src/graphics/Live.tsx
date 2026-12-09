@@ -20,7 +20,7 @@ import {
 import { ScaledCanvas } from './primitives'
 
 function LiveRadar(): ReactNode {
-  const settings = graphicSettings(useSettings())
+  const settings = graphicSettings(useSettings(), 'live')
   const loop = useRadar((state) => state.loop)
   const composite = useRadar((state) => state.composite)
   const isShowingCachedComposite = useRadar((state) => state.isShowingCachedComposite)
@@ -50,7 +50,7 @@ export function LiveGraphicContent({
   graphic: LiveGraphic
   onAirAlert: WeatherAlert | null
 }): ReactNode {
-  const settings = graphicSettings(useSettings())
+  const settings = graphicSettings(useSettings(), 'live')
   const weather = useWeather()
 
   switch (graphic) {

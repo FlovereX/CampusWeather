@@ -27,7 +27,7 @@ import { useWeather } from '../store/weather'
 const EXPORTED_ONE = 'Exported 1920×1080 PNG'
 
 export function CurrentConditionsScreen(): ReactNode {
-  const settings = graphicSettings(useSettings())
+  const settings = graphicSettings(useSettings(), 'export')
   const { current, today, icons, setCurrent } = useWeather()
   return (
     <div className="stack-24">
@@ -55,7 +55,7 @@ export function CurrentConditionsScreen(): ReactNode {
 }
 
 export function TodayForecastScreen(): ReactNode {
-  const settings = graphicSettings(useSettings())
+  const settings = graphicSettings(useSettings(), 'export')
   const { today, icons, setToday } = useWeather()
   return (
     <div className="stack-24">
@@ -80,7 +80,7 @@ export function TodayForecastScreen(): ReactNode {
 }
 
 export function HourlyForecastScreen(): ReactNode {
-  const settings = graphicSettings(useSettings())
+  const settings = graphicSettings(useSettings(), 'export')
   const { hourly, icons } = useWeather()
   return (
     <div className="stack-24">
@@ -93,7 +93,7 @@ export function HourlyForecastScreen(): ReactNode {
 }
 
 export function SevenDayForecastScreen(): ReactNode {
-  const settings = graphicSettings(useSettings())
+  const settings = graphicSettings(useSettings(), 'export')
   const { sevenDay, icons, setDay } = useWeather()
   const resetDay = (day: DayForecastItem): DayForecastItem => ({
     ...day,
@@ -151,7 +151,7 @@ export function RadarScreen(): ReactNode {
         <RadarGraphic
           composite={radar.composite}
           isShowingCachedComposite={radar.isShowingCachedComposite}
-          settings={graphicSettings(settings)}
+          settings={graphicSettings(settings, 'export')}
         />
       </GraphicPreview>
 
@@ -206,7 +206,7 @@ function severityClass(severity: string): string {
 }
 
 function AlertCard({ alert }: { alert: WeatherAlert }): ReactNode {
-  const settings = graphicSettings(useSettings())
+  const settings = graphicSettings(useSettings(), 'export')
   const setAlert = useWeather((state) => state.setAlert)
   const [confirmation, showConfirmation] = useConfirmation()
 
@@ -301,8 +301,15 @@ export function AboutScreen({ version }: { version: string }): ReactNode {
       <div className="secondary">
         <p>Broadcast weather graphics for college newscasts</p>
         <p>Originally built for Chattanooga State Community College</p>
-        <p>Developed by FlovereX</p>
-        <p>Free software, licensed under the GNU General Public License v3 or later</p>
+      </div>
+      <div className="secondary">
+        <p>
+          Developed by FlovereX ·{' '}
+          <a href="https://floverex.dev" target="_blank" rel="noreferrer">
+            floverex.dev
+          </a>
+        </p>
+        <p>Free software under the GNU General Public License, version 3 or later (GPL-3.0-or-later)</p>
       </div>
     </div>
   )

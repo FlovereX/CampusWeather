@@ -292,6 +292,8 @@ export interface GraphicSettings {
   safeArea: PresenterSafeArea
   standbyOutputStyle: StandbyOutputStyle
   radarShowLocationMarker: boolean
+  /** Whether this rendering carries the "Campus Weather by FlovereX" credit. */
+  showAttribution: boolean
 }
 
 export type SceneContent =

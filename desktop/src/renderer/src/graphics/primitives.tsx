@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { CANVAS_HEIGHT, CANVAS_WIDTH, type PresenterSafeArea } from '../../../shared/models'
+import { CANVAS_HEIGHT, CANVAS_WIDTH, type GraphicSettings, type PresenterSafeArea } from '../../../shared/models'
 
 const LINE_HEIGHT = 1.2
 
@@ -80,16 +80,48 @@ export function FitText({
 export function BroadcastCanvas({
   safeArea,
   className = '',
+  attribution = false,
   children
 }: {
   safeArea: PresenterSafeArea
   className?: string
+  attribution?: boolean
   children: ReactNode
 }): ReactNode {
   return (
     <div className={`bg-canvas safe-${safeArea}`}>
       <div className={`bg-content ${className}`}>{children}</div>
+      {attribution && <DeveloperAttribution />}
     </div>
+  )
+}
+
+/**
+ * The small developer credit in the bottom-right corner of a weather graphic. It sits in the
+ * strip between the bottom of the content area and the title-safe edge, so it can never
+ * overlap weather data, the radar credits, or the presenter lower third.
+ */
+export function DeveloperAttribution(): ReactNode {
+  return <div className="bg-attribution">Campus Weather by FlovereX</div>
+}
+
+/**
+ * The canvas for every weather graphic (not standby or the test pattern): the shared frame
+ * plus the developer credit when it is enabled for this rendering.
+ */
+export function WeatherCanvas({
+  settings,
+  className,
+  children
+}: {
+  settings: GraphicSettings
+  className?: string
+  children: ReactNode
+}): ReactNode {
+  return (
+    <BroadcastCanvas safeArea={settings.safeArea} className={className} attribution={settings.showAttribution}>
+      {children}
+    </BroadcastCanvas>
   )
 }
 

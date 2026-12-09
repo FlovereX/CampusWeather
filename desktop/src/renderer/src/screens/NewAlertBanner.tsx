@@ -8,7 +8,7 @@ import { graphicSettings, useSettings } from '../store/settings'
 /** Shown on every screen when a weather alert appears mid-session, until taken or dismissed. */
 export function NewAlertBanner(): ReactNode {
   const alert = useLiveControl((state) => state.pendingNewAlert)
-  const settings = graphicSettings(useSettings())
+  const settings = graphicSettings(useSettings(), 'live')
   const [showPreview, setShowPreview] = useState(false)
   if (!alert) return null
 
