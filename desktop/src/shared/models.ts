@@ -294,6 +294,13 @@ export interface GraphicSettings {
   radarShowLocationMarker: boolean
   /** Whether this rendering carries the "Campus Weather by FlovereX" credit. */
   showAttribution: boolean
+  /** Font family name used for all text on the graphic. */
+  fontFamily: string
+  /**
+   * When set, the graphic is drawn as opaque panels on this solid colour instead of the normal
+   * background, so a switcher can key the panels over a camera shot. Live output only.
+   */
+  keyColor: string | null
 }
 
 export type SceneContent =
@@ -322,4 +329,40 @@ export const RADAR_PIXEL_SIZE: PixelSize = { width: 1600, height: 900 }
 /** Badge text for an alert whose area contains the configured location. */
 export function affectsLabel(mapLabel: string): string {
   return `AFFECTS ${(mapLabel.trim() || 'CAMPUS').toUpperCase()}`
+}
+
+// MARK: - Graphic look
+
+export const DEFAULT_GRAPHIC_FONT = 'Nunito Variable'
+
+/** Fonts shipped with the app, so they render identically on every computer and in exports. */
+export const BUILT_IN_FONTS: { family: string; label: string }[] = [
+  { family: 'Nunito Variable', label: 'Nunito (default)' },
+  { family: 'Inter Variable', label: 'Inter' },
+  { family: 'Montserrat Variable', label: 'Montserrat' },
+  { family: 'Source Sans 3 Variable', label: 'Source Sans' },
+  { family: 'Oswald Variable', label: 'Oswald (condensed)' },
+  { family: 'Roboto Slab Variable', label: 'Roboto Slab (serif)' }
+]
+
+/** Reduces a font name to characters that are safe inside a CSS font-family value. */
+export function cleanFontName(name: string): string {
+  return name.replace(/["'\\;{}<>]/g, '').trim()
+}
+
+/** CSS font-family value for a chosen font, falling back to the default if it isn't available. */
+export function fontStack(family: string): string {
+  return `"${cleanFontName(family) || DEFAULT_GRAPHIC_FONT}", "${DEFAULT_GRAPHIC_FONT}", system-ui, sans-serif`
+}
+
+export type ChromaKey = 'off' | 'green' | 'blue' | 'magenta'
+
+export const CHROMA_KEYS: ChromaKey[] = ['off', 'green', 'blue', 'magenta']
+export const CHROMA_KEY_NAMES: Record<ChromaKey, string> = { off: 'Off', green: 'Green', blue: 'Blue', magenta: 'Magenta' }
+/** Fully saturated colours, which is what a keyer separates most cleanly from a computer source. */
+export const CHROMA_KEY_COLORS: Record<ChromaKey, string | null> = {
+  off: null,
+  green: 'rgb(0, 255, 0)',
+  blue: 'rgb(0, 0, 255)',
+  magenta: 'rgb(255, 0, 255)'
 }

@@ -1,5 +1,9 @@
 import { create } from 'zustand'
 import {
+  CHROMA_KEY_COLORS,
+  CHROMA_KEYS,
+  cleanFontName,
+  DEFAULT_GRAPHIC_FONT,
   DEFAULT_RUNDOWN_ORDER,
   LIVE_GRAPHIC_NAMES,
   PRESENTER_POSITIONS,
@@ -9,6 +13,7 @@ import {
   STANDBY_STYLES,
   TRANSITION_DURATIONS,
   TRANSITION_STYLES,
+  type ChromaKey,
   type GraphicSettings,
   type GraphicTransitionStyle,
   type LiveGraphic,
@@ -46,6 +51,10 @@ export interface Settings {
   presenterPosition: PresenterPosition
   autoPresenterID: boolean
   includePresenterIDInExports: boolean
+  /** Font family for all broadcast graphics: a built-in font or one installed on this computer. */
+  graphicFont: string
+  /** Draw live graphics on a solid key colour for a switcher to key over camera. */
+  chromaKey: ChromaKey
   /** Show the developer credit on the live Broadcast Output. */
   showAttributionOnLive: boolean
   /** Show the developer credit on exported PNG graphics. */
@@ -92,6 +101,8 @@ function defaultSettings(): Settings {
     presenterPosition: 'left',
     autoPresenterID: false,
     includePresenterIDInExports: false,
+    graphicFont: DEFAULT_GRAPHIC_FONT,
+    chromaKey: 'off',
     showAttributionOnLive: true,
     showAttributionOnExports: true,
     rundownOrder: [...DEFAULT_RUNDOWN_ORDER],
@@ -158,6 +169,8 @@ function loadSettings(): Settings {
     presenterPosition: oneOf(saved.presenterPosition, PRESENTER_POSITIONS, defaults.presenterPosition),
     autoPresenterID: flag('autoPresenterID'),
     includePresenterIDInExports: flag('includePresenterIDInExports'),
+    graphicFont: cleanFontName(text('graphicFont')) || defaults.graphicFont,
+    chromaKey: oneOf(saved.chromaKey, CHROMA_KEYS, defaults.chromaKey),
     showAttributionOnLive: flag('showAttributionOnLive'),
     showAttributionOnExports: flag('showAttributionOnExports'),
     rundownOrder,
@@ -243,7 +256,10 @@ export function graphicSettings(settings: Settings, target: 'live' | 'export'): 
     safeArea: settings.safeArea,
     standbyOutputStyle: settings.standbyOutputStyle,
     radarShowLocationMarker: settings.radarShowLocationMarker,
-    showAttribution: target === 'live' ? settings.showAttributionOnLive : settings.showAttributionOnExports
+    showAttribution: target === 'live' ? settings.showAttributionOnLive : settings.showAttributionOnExports,
+    fontFamily: settings.graphicFont,
+    // Exported PNGs always keep the full background; keying only applies to the live signal.
+    keyColor: target === 'live' ? CHROMA_KEY_COLORS[settings.chromaKey] : null
   }
 }
 

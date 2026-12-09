@@ -1,6 +1,11 @@
 import { CircleCheck, Circle, Trash2 } from 'lucide-react'
 import { useEffect, useState, type ReactNode } from 'react'
 import {
+  BUILT_IN_FONTS,
+  CHROMA_KEY_NAMES,
+  CHROMA_KEYS,
+  cleanFontName,
+  DEFAULT_GRAPHIC_FONT,
   DISPLAY_NAMES,
   PRESENTER_POSITIONS,
   SAFE_AREAS,
@@ -35,10 +40,38 @@ function Row({ label, children }: { label: string; children: ReactNode }): React
   )
 }
 
+interface LocalFontAccess {
+  queryLocalFonts?: () => Promise<{ family: string }[]>
+}
+
+/** Font families installed on this computer; null while unknown or if the system won't list them. */
+function useInstalledFonts(): string[] | null {
+  const [fonts, setFonts] = useState<string[] | null>(null)
+  useEffect(() => {
+    let cancelled = false
+    const access = window as unknown as LocalFontAccess
+    access.queryLocalFonts?.().then(
+      (list) => {
+        if (cancelled) return
+        const families = [...new Set(list.map((font) => font.family))]
+        // Hidden system faces (names starting with ".") aren't meant to be chosen.
+        setFonts(families.filter((family) => !family.startsWith('.')).sort((a, b) => a.localeCompare(b)))
+      },
+      () => undefined
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [])
+  return fonts
+}
+
 export function SettingsScreen(): ReactNode {
   const settings = useSettings()
   const displays = useDisplays()
   const isOutputOpen = useOutput((state) => state.outputWindow !== null)
+  const installedFonts = useInstalledFonts()
+  const isBuiltInFont = BUILT_IN_FONTS.some((font) => font.family === settings.graphicFont)
 
   const [showingAddPresenter, setShowingAddPresenter] = useState(false)
   const [newName, setNewName] = useState('')
@@ -101,6 +134,63 @@ export function SettingsScreen(): ReactNode {
         <Row label="Radar Map Label">
           <input type="text" value={settings.mapLabel} onChange={(e) => settings.update({ mapLabel: e.target.value })} />
         </Row>
+        <Row label="Graphics Font">
+          <select value={settings.graphicFont} onChange={(e) => settings.update({ graphicFont: e.target.value })}>
+            <optgroup label="Built in">
+              {BUILT_IN_FONTS.map((font) => (
+                <option key={font.family} value={font.family}>
+                  {font.label}
+                </option>
+              ))}
+            </optgroup>
+            {!isBuiltInFont && !installedFonts?.includes(settings.graphicFont) && (
+              <option value={settings.graphicFont}>{settings.graphicFont}</option>
+            )}
+            {installedFonts && installedFonts.length > 0 && (
+              <optgroup label="Installed on this computer">
+                {installedFonts.map((family) => (
+                  <option key={family} value={family}>
+                    {family}
+                  </option>
+                ))}
+              </optgroup>
+            )}
+          </select>
+        </Row>
+        {installedFonts === null && (
+          <Row label="Or an installed font, by name">
+            <input
+              type="text"
+              placeholder="e.g. Gotham"
+              value={isBuiltInFont ? '' : settings.graphicFont}
+              onChange={(e) => settings.update({ graphicFont: cleanFontName(e.target.value) || DEFAULT_GRAPHIC_FONT })}
+            />
+          </Row>
+        )}
+        {!isBuiltInFont && (
+          <div className="form-row caption secondary">
+            Installed fonts only appear on computers that have them. Elsewhere the graphics fall back to Nunito.
+          </div>
+        )}
+      </Group>
+
+      <Group title="Chroma Key Output">
+        <div className="form-row">
+          <span>Key Colour Background</span>
+          <Segmented
+            ariaLabel="Key Colour Background"
+            value={settings.chromaKey}
+            options={CHROMA_KEYS}
+            labels={CHROMA_KEY_NAMES}
+            onChange={(chromaKey) => settings.update({ chromaKey })}
+          />
+        </div>
+        <div className="form-row caption secondary">
+          {settings.chromaKey === 'off'
+            ? 'Off: graphics fill the frame with their own background.'
+            : 'Live output shows the weather panels on a solid key colour for your switcher to key over a camera. Standby shows only the key colour. Exported PNGs are unaffected.'}
+          {settings.chromaKey === 'green' && ' Radar uses green for light rain, so use Blue or Magenta if you key the radar.'}
+        </div>
       </Group>
 
       <Group title="Developer Attribution">

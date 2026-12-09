@@ -12,6 +12,7 @@ import { celsiusToFahrenheit, compassDirection } from '../src/shared/formatting'
 import { schoolMatchFromNominatim } from '../src/shared/geocode'
 import { coalesced } from '../src/shared/serial'
 import { isNewerVersion } from '../src/shared/updates'
+import { fontStack } from '../src/shared/models'
 import { ov } from '../src/shared/overridable'
 import { pixelForCoordinate, planTiles, radarExtent } from '../src/shared/projection'
 import {
@@ -107,6 +108,14 @@ describe('alert formatting', () => {
       ['elsewhere', 'nearby']
     ])
     expect(alerts[0].content.untilText.automatic).toBe('UNTIL FURTHER NOTICE')
+  })
+})
+
+describe('graphic fonts', () => {
+  it('builds a safe CSS font stack that falls back to the default font', () => {
+    expect(fontStack('Oswald Variable')).toBe('"Oswald Variable", "Nunito Variable", system-ui, sans-serif')
+    expect(fontStack('Bad"; } body { color: red')).toBe('"Bad  body  color: red", "Nunito Variable", system-ui, sans-serif')
+    expect(fontStack('  ')).toBe('"Nunito Variable", "Nunito Variable", system-ui, sans-serif')
   })
 })
 

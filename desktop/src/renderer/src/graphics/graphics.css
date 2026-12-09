@@ -129,6 +129,57 @@
   right: 614.4px;
 }
 
+/* Keyed output: everything that would normally blend with the background becomes an opaque
+   panel on the solid key colour, so the switcher gets clean edges and no tinted text. */
+.bg-canvas.chroma {
+  --panel: rgb(13, 22, 46);
+  --card-bg: rgb(13, 22, 46);
+  --card-border: rgb(52, 62, 88);
+  background: var(--key);
+}
+.bg-canvas.chroma .bg-header,
+.bg-canvas.chroma .g-hero,
+.bg-canvas.chroma .g-alert-top,
+.bg-canvas.chroma .bg-content > .f-footer {
+  background: var(--panel);
+  border-radius: 18px;
+  padding: 18px 26px;
+}
+.bg-canvas.chroma .bg-header,
+.bg-canvas.chroma .bg-content > .f-footer {
+  align-self: flex-start;
+}
+/* The extra panel padding is paid for with tighter spacing, so nothing runs off the bottom. */
+.bg-canvas.chroma .g-stack {
+  gap: 20px;
+}
+.bg-canvas.chroma .g-hero {
+  padding: 12px 26px;
+}
+/* The radar header and footer already sit on the map. */
+.bg-canvas.chroma .g-radar-overlay .bg-header {
+  background: none;
+  padding: 0;
+}
+.bg-canvas.chroma .c-dim90 { color: rgb(232, 233, 236); }
+.bg-canvas.chroma .c-dim80 { color: rgb(208, 210, 216); }
+.bg-canvas.chroma .c-dim75 { color: rgb(196, 198, 205); }
+.bg-canvas.chroma .c-dim70 { color: rgb(184, 187, 195); }
+.bg-canvas.chroma .c-dim60 { color: rgb(160, 164, 174); }
+.bg-canvas.chroma .c-dim55 { color: rgb(148, 152, 163); }
+.bg-canvas.chroma .bg-attribution {
+  bottom: 54px;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: var(--panel);
+  color: rgb(160, 164, 174);
+  text-shadow: none;
+}
+.g-lower-third.chroma .card {
+  background: rgb(8, 12, 24);
+  border-color: rgb(52, 62, 88);
+}
+
 /* Header */
 .bg-header {
   display: flex;

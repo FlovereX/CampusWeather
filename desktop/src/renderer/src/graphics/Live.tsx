@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { LiveGraphic, WeatherAlert } from '../../../shared/models'
+import { CHROMA_KEY_COLORS, type LiveGraphic, type WeatherAlert } from '../../../shared/models'
 import { cur } from '../../../shared/overridable'
 import { useLoopPlayer, useOutput, usePresenterID } from '../store/live'
 import { isLoopOutdated, useRadar } from '../store/radar'
@@ -86,10 +86,17 @@ export function LiveGraphicContent({
 export function LivePresenterOverlay(): ReactNode {
   const isMounted = usePresenterID((state) => state.isMounted)
   const progress = usePresenterID((state) => state.progress)
-  const presenter = selectedPresenter(useSettings())
-  const position = useSettings((state) => state.presenterPosition)
+  const settings = useSettings()
+  const presenter = selectedPresenter(settings)
   if (!isMounted || !presenter) return null
-  return <PresenterLowerThird presenter={presenter} position={position} progress={progress} />
+  return (
+    <PresenterLowerThird
+      presenter={presenter}
+      position={settings.presenterPosition}
+      look={graphicSettings(settings, 'live')}
+      progress={progress}
+    />
+  )
 }
 
 /**
@@ -98,6 +105,8 @@ export function LivePresenterOverlay(): ReactNode {
  */
 export function BroadcastOutputView(): ReactNode {
   const output = useOutput()
+  // With keyed output, "fade through black" fades through the key colour: graphics off, then on.
+  const keyColor = CHROMA_KEY_COLORS[useSettings((state) => state.chromaKey)]
   const transition = output.fadeSeconds > 0 ? `opacity ${output.fadeSeconds}s ease-in-out` : 'none'
 
   return (
@@ -114,7 +123,7 @@ export function BroadcastOutputView(): ReactNode {
         <div
           key="black"
           className="output-layer output-black"
-          style={{ opacity: output.blackOverlayOpacity, transition }}
+          style={{ opacity: output.blackOverlayOpacity, transition, background: keyColor ?? undefined }}
         />
         <LivePresenterOverlay />
       </ScaledCanvas>

@@ -20,7 +20,17 @@ import {
 } from '../../../shared/models'
 import { cur } from '../../../shared/overridable'
 import { MAP_ATTRIBUTION } from '../store/mapSnapshot'
-import { BroadcastCanvas, contentSize, FitText, GraphicHeader, IconTile, StatCard, WeatherCanvas } from './primitives'
+import {
+  BroadcastCanvas,
+  contentSize,
+  FitText,
+  GraphicHeader,
+  IconTile,
+  lookStyle,
+  StatCard,
+  WeatherCanvas,
+  type GraphicLook
+} from './primitives'
 
 type Icons = Record<string, string>
 
@@ -392,8 +402,12 @@ export function StandbyGraphic({ settings }: { settings: GraphicSettings }): Rea
   if (settings.standbyOutputStyle === 'black') {
     return <div className="bg-canvas is-black" />
   }
+  // With keyed output, standby means nothing is keyed over the camera at all.
+  if (settings.keyColor) {
+    return <div className="bg-canvas" style={{ background: settings.keyColor }} />
+  }
   return (
-    <BroadcastCanvas safeArea="none" className="g-standby">
+    <BroadcastCanvas safeArea="none" className="g-standby" look={settings}>
       <div className="f-brand">{settings.schoolDisplayName}</div>
       <div className="f-subtitle c-accent sub">WEATHER</div>
     </BroadcastCanvas>
@@ -429,8 +443,10 @@ export function TestPatternGraphic(): ReactNode {
 export function PresenterLowerThird({
   presenter,
   position,
+  look,
   progress = 1
 }: {
+  look: GraphicLook
   presenter: Presenter
   position: PresenterPosition
   /** 0 = fully hidden, 1 = fully shown. Static exports always use 1. */
@@ -438,8 +454,8 @@ export function PresenterLowerThird({
 }): ReactNode {
   return (
     <div
-      className={`g-lower-third ${position}`}
-      style={{ opacity: progress, transform: `translateY(${(1 - progress) * 28}px)` }}
+      className={`g-lower-third ${position} ${look.keyColor ? 'chroma' : ''}`}
+      style={{ ...lookStyle(look), opacity: progress, transform: `translateY(${(1 - progress) * 28}px)` }}
     >
       <div className="card">
         <div className="f-subtitle w-heavy">{presenter.name.toUpperCase()}</div>
@@ -494,7 +510,11 @@ export function SceneView({ scene }: { scene: GraphicScene }): ReactNode {
     <div style={{ position: 'relative', width: 1920, height: 1080 }}>
       {graphic}
       {scene.presenterOverlay && (
-        <PresenterLowerThird presenter={scene.presenterOverlay.presenter} position={scene.presenterOverlay.position} />
+        <PresenterLowerThird
+          presenter={scene.presenterOverlay.presenter}
+          position={scene.presenterOverlay.position}
+          look={settings}
+        />
       )}
     </div>
   )

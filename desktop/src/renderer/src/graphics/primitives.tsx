@@ -1,5 +1,11 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { CANVAS_HEIGHT, CANVAS_WIDTH, type GraphicSettings, type PresenterSafeArea } from '../../../shared/models'
+import {
+  CANVAS_HEIGHT,
+  CANVAS_WIDTH,
+  fontStack,
+  type GraphicSettings,
+  type PresenterSafeArea
+} from '../../../shared/models'
 
 const LINE_HEIGHT = 1.2
 
@@ -53,14 +59,17 @@ export function FitText({
 
     fit()
     let cancelled = false
-    // Web fonts change text metrics once they finish loading.
-    void element.ownerDocument.fonts.ready.then(() => {
+    // Web fonts change text metrics once they finish loading, which can be after first paint.
+    const fonts = element.ownerDocument.fonts
+    void fonts.ready.then(() => {
       if (!cancelled) fit()
     })
+    fonts.addEventListener('loadingdone', fit)
     const observer = new view.ResizeObserver(fit)
     if (element.parentElement) observer.observe(element.parentElement)
     return () => {
       cancelled = true
+      fonts.removeEventListener('loadingdone', fit)
       observer.disconnect()
     }
   }, [text, minScale, lines])
@@ -81,19 +90,33 @@ export function BroadcastCanvas({
   safeArea,
   className = '',
   attribution = false,
+  look,
   children
 }: {
   safeArea: PresenterSafeArea
   className?: string
   attribution?: boolean
+  look: GraphicLook
   children: ReactNode
 }): ReactNode {
   return (
-    <div className={`bg-canvas safe-${safeArea}`}>
+    // Keyed by font so text that shrinks to fit is measured again when the font changes.
+    <div
+      key={look.fontFamily}
+      className={`bg-canvas safe-${safeArea} ${look.keyColor ? 'chroma' : ''}`}
+      style={lookStyle(look)}
+    >
       <div className={`bg-content ${className}`}>{children}</div>
       {attribution && <DeveloperAttribution />}
     </div>
   )
+}
+
+/** The font and (for keyed output) key colour shared by everything drawn on a graphic. */
+export type GraphicLook = Pick<GraphicSettings, 'fontFamily' | 'keyColor'>
+
+export function lookStyle(look: GraphicLook): CSSProperties {
+  return { fontFamily: fontStack(look.fontFamily), '--key': look.keyColor ?? undefined } as CSSProperties
 }
 
 /**
@@ -119,7 +142,12 @@ export function WeatherCanvas({
   children: ReactNode
 }): ReactNode {
   return (
-    <BroadcastCanvas safeArea={settings.safeArea} className={className} attribution={settings.showAttribution}>
+    <BroadcastCanvas
+      safeArea={settings.safeArea}
+      className={className}
+      attribution={settings.showAttribution}
+      look={settings}
+    >
       {children}
     </BroadcastCanvas>
   )

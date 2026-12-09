@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
-import type { GraphicScene } from '../../shared/models'
+import { fontStack, type GraphicScene } from '../../shared/models'
 import { SceneView } from './graphics/Graphics'
 
 function nextFrame(): Promise<void> {
@@ -24,6 +24,10 @@ export function RenderHost(): ReactNode {
     if (!job) return
     let cancelled = false
     void (async () => {
+      // Built-in fonts only download when first used, so ask for this scene's font explicitly
+      // and let layout settle before trusting `fonts.ready`.
+      await document.fonts.load(`700 48px ${fontStack(job.scene.settings.fontFamily)}`).catch(() => undefined)
+      await nextFrame()
       await document.fonts.ready
       const images = [...(root.current?.querySelectorAll('img') ?? [])]
       await Promise.all(images.map((image) => image.decode().catch(() => undefined)))
